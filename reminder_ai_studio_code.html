@@ -1,0 +1,1747 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>My Reminder App</title>
+    <link rel="icon" type="image/ico" href="reminder-favicon.ico">
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#4F46E5" id="themeColorMeta">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Reminders">
+    <link rel="apple-touch-icon" href="bell-192.png">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('reminder-theme');
+          var dark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+          document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+        } catch (e) {}
+      })();
+    </script>
+
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --indigo:       #4F46E5;
+            --violet:       #7C3AED;
+            --accent-grad:  linear-gradient(135deg, #4F46E5 0%, #7C3AED 100%);
+            --indigo-soft:  rgba(79, 70, 229, 0.10);
+            --bg:           #F3F5FB;
+            --bg-glow-1:    rgba(79, 70, 229, 0.08);
+            --bg-glow-2:    rgba(124, 58, 237, 0.07);
+            --surface:      #FFFFFF;
+            --surface-2:    #F8FAFC;
+            --surface-glass: rgba(255, 255, 255, 0.84);
+            --text:         #0F172A;
+            --text-2:       #475569;
+            --text-3:       #94A3B8;
+            --border:       rgba(15, 23, 42, 0.08);
+            --border-strong: rgba(15, 23, 42, 0.14);
+
+            --green:        #10B981;
+            --green-soft:   rgba(16, 185, 129, 0.12);
+            --amber:        #D97706;
+            --amber-soft:   rgba(245, 158, 11, 0.13);
+            --orange:       #EA580C;
+            --orange-soft:  rgba(234, 88, 12, 0.13);
+            --red:          #EF4444;
+            --red-soft:     rgba(239, 68, 68, 0.12);
+            --overdue:      #DC2626;
+            --overdue-soft: rgba(220, 38, 38, 0.14);
+
+            --radius-sm:    12px;
+            --radius-md:    18px;
+            --radius-lg:    24px;
+            --shadow-sm:    0 1px 3px rgba(15, 23, 42, 0.05);
+            --shadow-md:    0 10px 28px -10px rgba(15, 23, 42, 0.10), 0 2px 6px -2px rgba(15, 23, 42, 0.04);
+            --shadow-lg:    0 24px 48px -14px rgba(15, 23, 42, 0.18);
+            --shadow-violet: 0 10px 24px -6px rgba(79, 70, 229, 0.36);
+            --sidebar-w:    272px;
+            --ease:         cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        :root[data-theme="dark"] {
+            --indigo:       #818CF8;
+            --violet:       #A78BFA;
+            --accent-grad:  linear-gradient(135deg, #6366F1 0%, #8B5CF6 100%);
+            --indigo-soft:  rgba(129, 140, 248, 0.15);
+            --bg:           #0B0E17;
+            --bg-glow-1:    rgba(99, 102, 241, 0.12);
+            --bg-glow-2:    rgba(139, 92, 246, 0.10);
+            --surface:      #141927;
+            --surface-2:    #1B2234;
+            --surface-glass: rgba(20, 25, 39, 0.82);
+            --text:         #F1F5F9;
+            --text-2:       #94A3B8;
+            --text-3:       #64748B;
+            --border:       rgba(255, 255, 255, 0.08);
+            --border-strong: rgba(255, 255, 255, 0.15);
+
+            --green:        #34D399;
+            --green-soft:   rgba(52, 211, 153, 0.15);
+            --amber:        #FBBF24;
+            --amber-soft:   rgba(251, 191, 36, 0.16);
+            --orange:       #FB923C;
+            --orange-soft:  rgba(251, 146, 60, 0.16);
+            --red:          #F87171;
+            --red-soft:     rgba(248, 113, 113, 0.16);
+            --overdue:      #F87171;
+            --overdue-soft: rgba(239, 68, 68, 0.20);
+
+            --shadow-sm:    0 1px 3px rgba(0, 0, 0, 0.3);
+            --shadow-md:    0 12px 28px -10px rgba(0, 0, 0, 0.55);
+            --shadow-lg:    0 24px 52px -12px rgba(0, 0, 0, 0.75);
+        }
+
+        html { height: 100%; -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+        body {
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background-color: var(--bg);
+            background-image:
+                radial-gradient(620px circle at 8% 0%, var(--bg-glow-1), transparent 60%),
+                radial-gradient(520px circle at 95% 10%, var(--bg-glow-2), transparent 60%);
+            background-attachment: fixed;
+            color: var(--text);
+            min-height: 100vh;
+            min-height: 100dvh;
+            line-height: 1.45;
+        }
+        button, input, select, textarea { font: inherit; color: inherit; }
+        :focus-visible { outline: 2px solid var(--indigo); outline-offset: 2px; }
+
+        /* ══ LOGIN SCREEN ══ */
+        .login-overlay {
+            position: fixed; inset: 0; z-index: 9999;
+            background:
+                radial-gradient(600px circle at 20% 20%, rgba(99, 102, 241, 0.35), transparent 60%),
+                radial-gradient(500px circle at 80% 80%, rgba(168, 85, 247, 0.30), transparent 60%),
+                rgba(11, 14, 23, 0.92);
+            -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
+            display: flex; align-items: center; justify-content: center;
+            padding: max(20px, env(safe-area-inset-top)) 20px max(20px, env(safe-area-inset-bottom));
+        }
+        .login-card {
+            background: var(--surface); border: 1px solid var(--border);
+            border-radius: 26px; padding: 40px 28px 34px;
+            width: 100%; max-width: 390px; text-align: center;
+            box-shadow: var(--shadow-lg);
+            animation: loginPop 0.45s var(--ease);
+        }
+        @keyframes loginPop {
+            from { opacity: 0; transform: scale(0.93) translateY(14px); }
+            to   { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .login-logo {
+            width: 66px; height: 66px; border-radius: 20px;
+            background: var(--accent-grad);
+            display: grid; place-items: center; font-size: 30px;
+            margin: 0 auto 18px; box-shadow: var(--shadow-violet);
+        }
+        .login-card h2 { font-size: 1.5rem; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 6px; }
+        .login-card p { font-size: 0.86rem; color: var(--text-2); margin-bottom: 26px; }
+        .login-error {
+            display: none; background: var(--red-soft); color: var(--red);
+            padding: 12px 14px; border-radius: var(--radius-sm);
+            margin-bottom: 18px; font-size: 0.83rem; font-weight: 600;
+            border: 1px solid rgba(239, 68, 68, 0.25); text-align: left;
+        }
+        .btn-login {
+            width: 100%; padding: 14px 16px;
+            background: var(--surface-2); color: var(--text);
+            border: 1px solid var(--border-strong); border-radius: 14px;
+            font-size: 0.94rem; font-weight: 600; cursor: pointer;
+            display: flex; align-items: center; justify-content: center; gap: 10px;
+            transition: transform 0.2s var(--ease), border-color 0.2s, box-shadow 0.2s;
+        }
+        .btn-login:hover:not(:disabled) {
+            border-color: var(--indigo);
+            box-shadow: 0 0 0 3px var(--indigo-soft);
+            transform: translateY(-1px);
+        }
+        .btn-login:active:not(:disabled) { transform: scale(0.98); }
+        .btn-login:disabled { opacity: 0.65; cursor: not-allowed; }
+
+        /* ══════════════════════════════════════════════
+           APP SHELL
+           ══════════════════════════════════════════════ */
+        .app-shell { display: none; min-height: 100dvh; }
+        .app-shell.visible { display: block; animation: fadeIn 0.3s ease; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        /* ── MOBILE TOPBAR (< 900px) ── */
+        .mobile-header {
+            position: sticky; top: 0; z-index: 40;
+            background: var(--surface-glass);
+            -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+            border-bottom: 1px solid var(--border);
+            padding: calc(12px + env(safe-area-inset-top)) 16px 12px;
+        }
+        .header-inner {
+            display: flex; align-items: center; justify-content: space-between;
+            gap: 10px; max-width: 680px; margin: 0 auto;
+        }
+        .header-brand { display: flex; align-items: center; gap: 11px; min-width: 0; }
+        .header-icon {
+            width: 38px; height: 38px; border-radius: 12px; flex-shrink: 0;
+            background: var(--accent-grad); color: #fff;
+            display: grid; place-items: center; font-size: 19px;
+            box-shadow: 0 6px 14px -4px rgba(79, 70, 229, 0.45);
+        }
+        .header-title {
+            font-size: 1.02rem; font-weight: 800; letter-spacing: -0.02em;
+            display: flex; align-items: center; gap: 8px;
+        }
+        .header-sub { font-size: 0.74rem; color: var(--text-3); margin-top: 1px; }
+        .mobile-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+
+        .btn-top-icon {
+            width: 38px; height: 38px; border-radius: 11px;
+            background: var(--surface-2); border: 1px solid var(--border);
+            color: var(--text-2); cursor: pointer;
+            display: grid; place-items: center;
+            transition: background 0.18s, border-color 0.18s, color 0.18s, transform 0.18s;
+        }
+        .btn-top-icon svg { width: 17px; height: 17px; }
+        .btn-top-icon:hover { background: var(--surface); border-color: var(--border-strong); color: var(--text); transform: translateY(-1px); }
+        .btn-top-icon.danger:hover { border-color: var(--red); color: var(--red); background: var(--red-soft); }
+        .btn-top-icon:active { transform: scale(0.95); }
+
+        .icon-sun { display: none; }
+        .icon-moon { display: block; }
+        :root[data-theme="dark"] .icon-sun { display: block; }
+        :root[data-theme="dark"] .icon-moon { display: none; }
+
+        /* ── MOBILE BOTTOM DOCK (< 900px) ── */
+        .mobile-tabs-wrap {
+            position: fixed; left: 12px; right: 12px;
+            bottom: calc(10px + env(safe-area-inset-bottom));
+            z-index: 50; max-width: 460px; margin: 0 auto;
+        }
+        .tabs {
+            display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 6px;
+            background: var(--surface-glass);
+            -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
+            border: 1px solid var(--border-strong);
+            border-radius: 20px; padding: 6px;
+            box-shadow: var(--shadow-lg);
+        }
+        .tab {
+            padding: 9px 10px; border: none; border-radius: 14px;
+            font-size: 0.78rem; font-weight: 700;
+            color: var(--text-2); background: transparent; cursor: pointer;
+            display: flex; align-items: center; justify-content: center; gap: 6px;
+            transition: all 0.2s var(--ease); white-space: nowrap;
+        }
+        .tab svg { width: 16px; height: 16px; flex-shrink: 0; }
+        .tab.active {
+            background: var(--indigo-soft); color: var(--indigo);
+        }
+        .tab.tab-new {
+            padding: 10px 16px; border-radius: 14px;
+            background: var(--accent-grad); color: #fff;
+            box-shadow: var(--shadow-violet);
+        }
+        .tab.tab-new.active { filter: brightness(1.06); }
+        .tab-badge {
+            font-size: 0.68rem; font-weight: 700; padding: 1px 7px; border-radius: 999px;
+            background: var(--surface-2); color: var(--text-2);
+            border: 1px solid var(--border);
+            font-variant-numeric: tabular-nums;
+        }
+        .tab.active .tab-badge {
+            background: var(--indigo); color: #fff; border-color: transparent;
+        }
+
+        /* ── DESKTOP SIDEBAR (>= 900px) ── */
+        .sidebar {
+            display: none;
+            width: var(--sidebar-w); flex-shrink: 0;
+            background: var(--surface);
+            border-right: 1px solid var(--border);
+            position: fixed; top: 0; left: 0; bottom: 0;
+            padding: 24px 18px; flex-direction: column;
+        }
+        .sidebar-brand {
+            display: flex; align-items: center; gap: 12px;
+            padding: 4px 6px 24px; border-bottom: 1px solid var(--border); margin-bottom: 20px;
+        }
+        .sidebar-brand .header-icon { width: 42px; height: 42px; font-size: 20px; }
+        .sidebar-brand .header-title { font-size: 1.12rem; }
+        .sidebar-brand .header-sub { font-size: 0.75rem; }
+
+        .sidebar-nav { display: flex; flex-direction: column; gap: 6px; }
+        .nav-item {
+            display: flex; align-items: center; gap: 11px;
+            padding: 11px 13px; border-radius: 13px; border: 1px solid transparent;
+            background: transparent; color: var(--text-2);
+            font-size: 0.88rem; font-weight: 600;
+            cursor: pointer; text-align: left; width: 100%;
+            transition: background 0.16s, color 0.16s, border-color 0.16s;
+        }
+        .nav-item svg { width: 18px; height: 18px; flex-shrink: 0; }
+        .nav-item .nav-label { flex: 1; }
+        .nav-item .tab-badge {
+            background: var(--surface-2); color: var(--text-2); border: 1px solid var(--border);
+            font-size: 0.7rem; padding: 2px 8px; border-radius: 999px; font-variant-numeric: tabular-nums;
+        }
+        .nav-item:hover { background: var(--surface-2); color: var(--text); }
+        .nav-item.active {
+            background: var(--indigo-soft); color: var(--indigo);
+            border-color: rgba(79, 70, 229, 0.18);
+        }
+        .nav-item.active .tab-badge { background: var(--indigo); color: #fff; border-color: transparent; }
+
+        .sidebar-stats {
+            margin-top: 22px; padding: 14px; border-radius: 16px;
+            background: var(--surface-2); border: 1px solid var(--border);
+            display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+        }
+        .stat-box { display: flex; flex-direction: column; gap: 2px; }
+        .stat-val { font-size: 1.25rem; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.1; }
+        .stat-val.urgent { color: var(--red); }
+        .stat-lbl { font-size: 0.7rem; font-weight: 600; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.04em; }
+
+        .sidebar-footer { margin-top: auto; padding-top: 16px; display: flex; flex-direction: column; gap: 8px; }
+        .btn-signout-side {
+            display: flex; align-items: center; gap: 10px; width: 100%;
+            padding: 11px 14px; border-radius: 12px;
+            border: 1px solid var(--border); background: var(--surface-2);
+            color: var(--text-2); font-size: 0.85rem; font-weight: 600;
+            cursor: pointer; transition: all 0.16s;
+        }
+        .btn-signout-side svg { width: 17px; height: 17px; }
+        .btn-signout-side:hover { border-color: var(--red); color: var(--red); background: var(--red-soft); }
+
+        /* ── MAIN COLUMN & DESKTOP TOPBAR ── */
+        .main-col { min-width: 0; }
+        .desktop-topbar { display: none; }
+
+        /* ══ CONTENT AREA ══ */
+        .content-area {
+            padding: 16px 14px calc(94px + env(safe-area-inset-bottom));
+            max-width: 680px; margin: 0 auto;
+        }
+
+        /* ══ SEARCH + FILTERS TOOLBAR ══ */
+        .toolbar-stack { display: flex; flex-direction: column; gap: 12px; margin-bottom: 16px; }
+        .search-wrap { position: relative; width: 100%; }
+        .search-wrap svg {
+            position: absolute; left: 13px; top: 50%; transform: translateY(-50%);
+            width: 16px; height: 16px; color: var(--text-3); pointer-events: none;
+        }
+        .search-input {
+            width: 100%; height: 42px; padding: 0 36px 0 38px;
+            border-radius: 13px; border: 1px solid var(--border);
+            background: var(--surface); box-shadow: var(--shadow-sm);
+            font-size: 0.9rem; color: var(--text); outline: none;
+            transition: border-color 0.16s, box-shadow 0.16s;
+        }
+        .search-input::placeholder { color: var(--text-3); }
+        .search-input:focus { border-color: var(--indigo); box-shadow: 0 0 0 3px var(--indigo-soft); }
+        .search-clear {
+            position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+            width: 24px; height: 24px; border-radius: 50%; border: 0;
+            background: var(--surface-2); color: var(--text-2); cursor: pointer;
+            display: none; align-items: center; justify-content: center;
+        }
+        .search-clear.show { display: flex; }
+
+        .filters { display: flex; gap: 7px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+        .filters::-webkit-scrollbar { display: none; }
+        .chip {
+            padding: 7px 14px; border-radius: 999px; font-size: 0.78rem; font-weight: 600;
+            background: var(--surface); color: var(--text-2); cursor: pointer; white-space: nowrap;
+            border: 1px solid var(--border); transition: all 0.16s; flex-shrink: 0;
+        }
+        .chip:hover { border-color: var(--border-strong); color: var(--text); }
+        .chip.active { background: var(--text); color: var(--surface); border-color: transparent; }
+
+        /* ══ FORM CARD ══ */
+        .card {
+            background: var(--surface); border: 1px solid var(--border);
+            border-radius: var(--radius-lg); padding: 22px 18px;
+            box-shadow: var(--shadow-md); margin-bottom: 16px;
+        }
+        .card-title {
+            font-size: 1.05rem; font-weight: 800; letter-spacing: -0.015em;
+            color: var(--text); margin-bottom: 18px; display: flex; align-items: center; gap: 8px;
+        }
+
+        .form-group { margin-bottom: 14px; }
+        .form-group label {
+            display: block; font-size: 0.72rem; font-weight: 700;
+            color: var(--text-2); margin-bottom: 6px;
+            text-transform: uppercase; letter-spacing: 0.05em;
+        }
+        .form-control {
+            width: 100%; padding: 12px 14px;
+            border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+            font-size: 0.95rem; color: var(--text);
+            background: var(--surface-2); outline: none;
+            transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
+            appearance: none; -webkit-appearance: none;
+        }
+        .form-control:focus { border-color: var(--indigo); background: var(--surface); box-shadow: 0 0 0 3px var(--indigo-soft); }
+        textarea.form-control { resize: vertical; min-height: 76px; }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        select.form-control {
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236366F1' stroke-width='2.5'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+            background-repeat: no-repeat; background-position: right 12px center; padding-right: 34px;
+        }
+
+        /* ══ CATEGORY STRIP ══ */
+        .section-label {
+            font-size: 0.72rem; font-weight: 700; text-transform: uppercase;
+            letter-spacing: 0.06em; color: var(--text-2); margin-bottom: 8px;
+        }
+        .category-strip {
+            display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 8px; margin-bottom: 16px;
+        }
+        @media (min-width: 520px) {
+            .category-strip { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+        }
+        .cat-btn {
+            display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px;
+            padding: 10px 6px; background: var(--surface-2);
+            border: 1.5px solid var(--border); border-radius: 14px;
+            font-size: 0.68rem; font-weight: 700; color: var(--text-2);
+            cursor: pointer; text-transform: uppercase; letter-spacing: 0.03em;
+            transition: all 0.16s ease;
+        }
+        .cat-btn .cat-icon { font-size: 1.35rem; line-height: 1; }
+        .cat-btn:hover { border-color: var(--indigo); background: var(--indigo-soft); color: var(--text); }
+        .cat-btn.active {
+            border-color: var(--indigo); background: var(--indigo-soft);
+            color: var(--indigo); box-shadow: 0 0 0 3px var(--indigo-soft);
+        }
+
+        /* ══ SUBMIT BUTTON ══ */
+        .btn-submit {
+            width: 100%; padding: 13px 16px;
+            background: var(--accent-grad); color: #fff; border: none;
+            border-radius: var(--radius-sm); font-size: 0.94rem; font-weight: 700;
+            cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;
+            box-shadow: var(--shadow-violet); margin-top: 8px;
+            transition: filter 0.18s, transform 0.15s;
+        }
+        .btn-submit:hover:not(:disabled) { filter: brightness(1.06); transform: translateY(-1px); }
+        .btn-submit:active { transform: scale(0.98); }
+        .btn-submit:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
+        .btn-new-desktop {
+            display: none; align-items: center; gap: 8px;
+            padding: 10px 18px; background: var(--accent-grad);
+            color: #fff; border: none; border-radius: var(--radius-sm);
+            font-size: 0.86rem; font-weight: 700; cursor: pointer;
+            box-shadow: var(--shadow-violet); transition: filter 0.18s, transform 0.15s;
+        }
+        .btn-new-desktop:hover { filter: brightness(1.06); transform: translateY(-1px); }
+
+        /* ══ CLOUD STATUS DOT ══ */
+        .status-dot {
+            width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex-shrink: 0;
+        }
+        .status-dot.ok { background: #10B981; box-shadow: 0 0 8px rgba(16, 185, 129, 0.65); animation: heartbeat 2s ease-in-out infinite; }
+        .status-dot.error { background: #EF4444; box-shadow: 0 0 8px rgba(239, 68, 68, 0.65); }
+        @keyframes heartbeat {
+            0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.5); }
+            30%      { transform: scale(1.25); box-shadow: 0 0 0 5px rgba(16, 185, 129, 0.1); }
+            60%      { transform: scale(1); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+        }
+
+        /* ══════════════════════════════════════════════
+           MODERN REMINDER CARDS
+           ══════════════════════════════════════════════ */
+        #remindersList, #archiveList {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
+            gap: 12px;
+        }
+
+        .reminder-item {
+            position: relative; overflow: hidden;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 16px;
+            box-shadow: var(--shadow-sm);
+            display: flex; flex-direction: column; justify-content: space-between; gap: 12px;
+            cursor: pointer;
+            transition: transform 0.22s var(--ease), box-shadow 0.22s var(--ease), border-color 0.2s;
+            --card-accent: var(--indigo);
+            --card-tint: transparent;
+        }
+        /* Left accent stripe */
+        .reminder-item::before {
+            content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px;
+            background: var(--card-accent);
+        }
+        /* Subtle top-left urgency glow */
+        .reminder-item::after {
+            content: ''; position: absolute; inset: 0; pointer-events: none;
+            background: radial-gradient(320px circle at 0% 0%, var(--card-tint), transparent 68%);
+        }
+        .reminder-item:hover {
+            transform: translateY(-3px);
+            box-shadow: var(--shadow-md);
+            border-color: var(--border-strong);
+        }
+        .reminder-item:active { transform: scale(0.985); transition-duration: 0.1s; }
+
+        /* Urgency & Done Variants */
+        .reminder-item.countdown-3 { --card-accent: var(--amber); --card-tint: var(--amber-soft); border-color: rgba(245, 158, 11, 0.25); }
+        .reminder-item.countdown-2 { --card-accent: var(--orange); --card-tint: var(--orange-soft); border-color: rgba(234, 88, 12, 0.28); }
+        .reminder-item.countdown-1 { --card-accent: var(--red); --card-tint: var(--red-soft); border-color: rgba(239, 68, 68, 0.30); }
+        .reminder-item.overdue     { --card-accent: var(--overdue); --card-tint: var(--overdue-soft); border-color: rgba(220, 38, 38, 0.38); }
+        .reminder-item.status-done { --card-accent: var(--green); --card-tint: var(--green-soft); opacity: 0.78; }
+
+        .r-card-head {
+            position: relative; z-index: 1;
+            display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
+        }
+        .r-card-ident { display: flex; align-items: flex-start; gap: 12px; min-width: 0; flex: 1; }
+        .reminder-cat-icon {
+            width: 44px; height: 44px; border-radius: 13px; flex-shrink: 0;
+            background: var(--surface-2); border: 1px solid var(--border);
+            display: grid; place-items: center; font-size: 20px;
+        }
+        .cat-medicine .reminder-cat-icon { background: rgba(16, 185, 129, 0.12); border-color: rgba(16, 185, 129, 0.2); }
+        .cat-birthday .reminder-cat-icon { background: rgba(236, 72, 153, 0.12); border-color: rgba(236, 72, 153, 0.2); }
+        .cat-event    .reminder-cat-icon { background: rgba(59, 130, 246, 0.12); border-color: rgba(59, 130, 246, 0.2); }
+        .cat-note     .reminder-cat-icon { background: rgba(245, 158, 11, 0.12); border-color: rgba(245, 158, 11, 0.2); }
+        .cat-travel   .reminder-cat-icon { background: rgba(14, 165, 233, 0.12); border-color: rgba(14, 165, 233, 0.2); }
+        .cat-payment  .reminder-cat-icon { background: rgba(139, 92, 246, 0.12); border-color: rgba(139, 92, 246, 0.2); }
+
+        .r-title-wrap { min-width: 0; flex: 1; }
+        .reminder-title {
+            font-weight: 700; color: var(--text); font-size: 0.98rem; line-height: 1.3;
+            overflow-wrap: anywhere;
+            display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+        }
+        .r-cat-sub {
+            font-size: 0.72rem; font-weight: 600; color: var(--text-3); margin-top: 2px;
+            display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+        }
+
+        .r-card-body {
+            position: relative; z-index: 1;
+            display: flex; flex-direction: column; gap: 8px;
+        }
+        .r-datetime-row {
+            display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+            font-size: 0.78rem; font-weight: 600; color: var(--text-2);
+            font-variant-numeric: tabular-nums;
+        }
+        .r-dt-chip {
+            display: inline-flex; align-items: center; gap: 5px;
+            padding: 4px 9px; border-radius: 8px;
+            background: var(--surface-2); border: 1px solid var(--border);
+        }
+        .r-dt-chip svg { width: 13px; height: 13px; color: var(--text-3); flex-shrink: 0; }
+        .r-notes-preview {
+            font-size: 0.8rem; color: var(--text-2); line-height: 1.45;
+            display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+        }
+
+        .reminder-badges {
+            position: relative; z-index: 1;
+            display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+        }
+        .r-badge {
+            display: inline-flex; align-items: center; gap: 4px;
+            font-size: 0.7rem; font-weight: 700; padding: 3px 9px; border-radius: 999px;
+            background: var(--surface-2); color: var(--text-2); border: 1px solid var(--border);
+            white-space: nowrap; font-variant-numeric: tabular-nums;
+        }
+        .r-badge.freq        { background: var(--indigo-soft); color: var(--indigo); border-color: transparent; }
+        .r-badge.loc         { background: var(--amber-soft); color: var(--amber); border-color: transparent; max-width: 180px; overflow: hidden; text-overflow: ellipsis; display: inline-block; }
+        .r-badge.done        { background: var(--green-soft); color: var(--green); border-color: transparent; }
+        .r-badge.countdown-3 { background: var(--amber-soft); color: var(--amber); border-color: transparent; }
+        .r-badge.countdown-2 { background: var(--orange-soft); color: var(--orange); border-color: transparent; }
+        .r-badge.countdown-1 { background: var(--red-soft); color: var(--red); border-color: transparent; }
+        .r-badge.overdue     { background: var(--overdue-soft); color: var(--overdue); border-color: transparent; }
+
+        .r-card-foot {
+            position: relative; z-index: 1;
+            display: flex; align-items: center; justify-content: space-between; gap: 8px;
+            padding-top: 10px; border-top: 1px solid var(--border);
+            margin-top: auto;
+        }
+        .item-actions { display: flex; align-items: center; gap: 7px; margin-left: auto; }
+        .icon-btn {
+            height: 34px; padding: 0 11px; border-radius: 10px;
+            border: 1px solid var(--border); background: var(--surface-2); color: var(--text-2);
+            display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+            font-size: 0.75rem; font-weight: 700; cursor: pointer; transition: all 0.15s;
+        }
+        .icon-btn svg { width: 14px; height: 14px; flex-shrink: 0; }
+        .icon-btn.done { background: var(--green-soft); color: var(--green); border-color: transparent; }
+        .icon-btn.done:hover { filter: brightness(0.95); transform: translateY(-1px); }
+        .icon-btn.edit { width: 34px; padding: 0; }
+        .icon-btn.edit:hover { background: var(--indigo-soft); color: var(--indigo); border-color: transparent; }
+        .icon-btn.del { width: 34px; padding: 0; }
+        .icon-btn.del:hover { background: var(--red-soft); color: var(--red); border-color: transparent; }
+
+        /* ══ EMPTY STATE ══ */
+        .empty-state {
+            text-align: center; padding: 52px 20px; color: var(--text-2);
+            grid-column: 1 / -1; background: var(--surface);
+            border: 1px dashed var(--border-strong); border-radius: var(--radius-lg);
+        }
+        .empty-icon { font-size: 2.8rem; margin-bottom: 10px; opacity: 0.7; }
+        .empty-state p { font-size: 0.9rem; font-weight: 500; }
+
+        /* ══ MODALS ══ */
+        .modal-overlay {
+            position: fixed; inset: 0;
+            background: rgba(15, 23, 42, 0.55);
+            -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+            display: none; align-items: center; justify-content: center;
+            z-index: 1000; padding: 16px;
+        }
+        .modal-overlay.open { display: flex; }
+        .modal-box {
+            background: var(--surface); border: 1px solid var(--border);
+            width: 100%; max-width: 440px;
+            border-radius: var(--radius-lg); padding: 24px;
+            box-shadow: var(--shadow-lg); max-height: 88dvh; overflow-y: auto;
+            animation: pop 0.25s var(--ease);
+        }
+        @keyframes pop { from { opacity: 0; transform: scale(0.94) translateY(10px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+        .modal-title {
+            font-size: 1.08rem; font-weight: 800; color: var(--text);
+            margin-bottom: 18px; display: flex; justify-content: space-between; align-items: center; gap: 10px;
+        }
+        .btn-close {
+            width: 32px; height: 32px; border-radius: 10px;
+            background: var(--surface-2); border: 1px solid var(--border);
+            font-size: 0.95rem; color: var(--text-2); cursor: pointer;
+            display: grid; place-items: center; flex-shrink: 0;
+        }
+        .btn-close:hover { background: var(--border); color: var(--text); }
+
+        .detail-row {
+            display: flex; gap: 12px; align-items: flex-start;
+            padding: 11px 0; border-bottom: 1px solid var(--border);
+        }
+        .detail-row:last-child { border-bottom: none; }
+        .detail-icon { font-size: 1.1rem; flex-shrink: 0; margin-top: 2px; }
+        .detail-key { font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-3); }
+        .detail-val { font-size: 0.9rem; font-weight: 600; color: var(--text); margin-top: 2px; overflow-wrap: anywhere; }
+
+        .delete-body { text-align: center; padding: 8px 0; }
+        .delete-body .del-icon { font-size: 2.8rem; margin-bottom: 10px; }
+        .delete-body h3 { font-size: 1.12rem; font-weight: 800; color: var(--text); margin-bottom: 6px; }
+        .delete-body p { font-size: 0.86rem; color: var(--text-2); margin-bottom: 22px; }
+        .btn-row { display: flex; gap: 10px; }
+        .btn-cancel {
+            flex: 1; padding: 12px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+            background: var(--surface-2); color: var(--text);
+            font-size: 0.9rem; font-weight: 600; cursor: pointer;
+        }
+        .btn-cancel:hover { background: var(--border); }
+        .btn-danger {
+            flex: 1; padding: 12px; border: none; border-radius: var(--radius-sm);
+            background: linear-gradient(135deg, #EF4444, #DC2626);
+            color: #fff; font-size: 0.9rem; font-weight: 700;
+            cursor: pointer; box-shadow: 0 6px 16px rgba(220, 38, 38, 0.28);
+        }
+        .btn-danger:hover { filter: brightness(1.06); }
+        .btn-danger:disabled { opacity: 0.6; cursor: not-allowed; }
+
+        /* ══ TOAST ══ */
+        .toast {
+            position: fixed; bottom: -100px; left: 50%; transform: translateX(-50%);
+            background: var(--text); color: var(--surface);
+            padding: 12px 20px; border-radius: 999px;
+            font-weight: 600; font-size: 0.84rem;
+            box-shadow: var(--shadow-lg);
+            transition: bottom 0.35s var(--ease); z-index: 2000; white-space: nowrap;
+        }
+        .toast.show { bottom: calc(82px + env(safe-area-inset-bottom)); }
+
+        /* ══════════════════════════════════════════════
+           DESKTOP LAYOUT (>= 900px)
+           ══════════════════════════════════════════════ */
+        @media (min-width: 900px) {
+            .mobile-header, .mobile-tabs-wrap { display: none; }
+
+            .app-shell.visible { display: flex; }
+            .sidebar { display: flex; }
+            .main-col { flex: 1; margin-left: var(--sidebar-w); min-height: 100vh; display: flex; flex-direction: column; }
+
+            .desktop-topbar {
+                display: flex; align-items: center; justify-content: space-between; gap: 16px;
+                padding: 28px 36px 0; max-width: 1220px; width: 100%; margin: 0 auto;
+            }
+            .desktop-topbar h1 { font-size: 1.55rem; font-weight: 800; letter-spacing: -0.02em; }
+            .desktop-topbar .topbar-sub { font-size: 0.86rem; color: var(--text-2); margin-top: 2px; }
+            .topbar-right { display: flex; align-items: center; gap: 10px; }
+            .btn-new-desktop { display: inline-flex; }
+
+            .content-area { max-width: 1220px; width: 100%; padding: 22px 36px 56px; margin: 0 auto; }
+
+            .toolbar-stack {
+                flex-direction: row; align-items: center; justify-content: space-between;
+                margin-bottom: 20px;
+            }
+            .search-wrap { width: 280px; flex-shrink: 0; order: 2; }
+            .filters { order: 1; flex: 1; min-width: 0; }
+
+            #createPanel .card { max-width: 660px; margin: 0 auto; padding: 30px; }
+
+            #remindersList.grid-view, #archiveList.grid-view {
+                grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+                gap: 16px;
+            }
+            .toast.show { bottom: 32px; }
+        }
+
+        @media (min-width: 1280px) {
+            :root { --sidebar-w: 284px; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- ══ LOGIN ══ -->
+<div id="loginOverlay" class="login-overlay">
+    <div class="login-card">
+        <div class="login-logo">🚨</div>
+        <h2>Welcome To My Reminder</h2>
+        <p>Sign in with your authorized Google account to sync your reminders.</p>
+        <div id="loginError" class="login-error"></div>
+        <button type="button" id="googleLoginBtn" class="btn-login" onclick="window.handleGoogleLogin()">
+            <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="" style="width: 20px; height: 20px;">
+            Sign in with Google
+        </button>
+    </div>
+</div>
+
+<!-- ══ MAIN APP ══ -->
+<div class="app-shell" id="appShell">
+
+    <!-- ── DESKTOP SIDEBAR ── -->
+    <aside class="sidebar">
+        <div class="sidebar-brand">
+            <div class="header-icon">🚨</div>
+            <div>
+                <div class="header-title">
+                    Reminders <div id="cloudStatusDesktop"></div>
+                </div>
+                <div class="header-sub">Stay on top of everything</div>
+            </div>
+        </div>
+
+        <nav class="sidebar-nav">
+            <button class="nav-item active" id="navList" data-tab="list" onclick="window.switchTab('list')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+                <span class="nav-label">My Reminders</span>
+                <span class="tab-badge" id="reminderCountDesktop">0</span>
+            </button>
+            <button class="nav-item" id="navArchive" data-tab="archive" onclick="window.switchTab('archive')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5"/><line x1="10" y1="12" x2="14" y2="12"/></svg>
+                <span class="nav-label">Archive</span>
+                <span class="tab-badge" id="archiveCountDesktop">0</span>
+            </button>
+            <button class="nav-item" id="navCreate" data-tab="create" onclick="window.switchTab('create')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+                <span class="nav-label">New Reminder</span>
+            </button>
+        </nav>
+
+        <div class="sidebar-stats">
+            <div class="stat-box">
+                <span class="stat-val" id="statActive">0</span>
+                <span class="stat-lbl">Active</span>
+            </div>
+            <div class="stat-box">
+                <span class="stat-val urgent" id="statUrgent">0</span>
+                <span class="stat-lbl">Due / Soon</span>
+            </div>
+        </div>
+
+        <div class="sidebar-footer">
+            <button class="btn-signout-side" onclick="window.logout()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                <span>Sign Out</span>
+            </button>
+        </div>
+    </aside>
+
+    <div class="main-col">
+
+        <!-- ── MOBILE TOPBAR ── -->
+        <header class="mobile-header">
+            <div class="header-inner">
+                <div class="header-brand">
+                    <div class="header-icon">🚨</div>
+                    <div>
+                        <div class="header-title">
+                            Reminders <div id="cloudStatusMobile"></div>
+                        </div>
+                        <div class="header-sub" id="mobileSubText">Stay on top of everything</div>
+                    </div>
+                </div>
+                <div class="mobile-actions">
+                    <button type="button" class="btn-top-icon" onclick="window.toggleTheme()" title="Toggle dark/light mode" aria-label="Toggle theme">
+                        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+                        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+                    </button>
+                    <button type="button" class="btn-top-icon danger" onclick="window.logout()" title="Sign Out" aria-label="Sign out">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- ── MOBILE BOTTOM DOCK ── -->
+        <nav class="mobile-tabs-wrap" aria-label="Primary navigation">
+            <div class="tabs">
+                <button type="button" class="tab active" id="tabList" onclick="window.switchTab('list')">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+                    <span>List</span>
+                    <span class="tab-badge" id="reminderCountMobile">0</span>
+                </button>
+                <button type="button" class="tab tab-new" id="tabCreate" onclick="window.switchTab('create')">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                    <span>New</span>
+                </button>
+                <button type="button" class="tab" id="tabArchive" onclick="window.switchTab('archive')">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5"/><line x1="10" y1="12" x2="14" y2="12"/></svg>
+                    <span>Archive</span>
+                    <span class="tab-badge" id="archiveCountMobile">0</span>
+                </button>
+            </div>
+        </nav>
+
+        <!-- ── DESKTOP TOPBAR ── -->
+        <div class="desktop-topbar">
+            <div>
+                <h1 id="topbarTitle">My Reminders</h1>
+                <div class="topbar-sub" id="topbarSub">Everything you’ve set reminders for</div>
+            </div>
+            <div class="topbar-right">
+                <button type="button" class="btn-top-icon" onclick="window.toggleTheme()" title="Toggle dark/light mode" aria-label="Toggle theme">
+                    <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+                    <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+                </button>
+                <button type="button" class="btn-new-desktop" id="topbarNewBtn" onclick="window.switchTab('create')">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                    New Reminder
+                </button>
+            </div>
+        </div>
+
+        <div class="content-area">
+
+            <!-- ── CREATE PANEL ── -->
+            <div id="createPanel" style="display:none;">
+                <div class="card">
+                    <div class="card-title">✏️ Create Reminder</div>
+
+                    <div class="form-group">
+                        <label>Title</label>
+                        <input type="text" id="title" class="form-control" placeholder="What should we remind you about?">
+                    </div>
+
+                    <div class="section-label">Category</div>
+                    <input type="hidden" id="category" value="medicine">
+                    <div class="category-strip">
+                        <button type="button" class="cat-btn active" data-value="medicine" onclick="window.selectCategory(this,'category')">
+                            <span class="cat-icon">💊</span>Medicine
+                        </button>
+                        <button type="button" class="cat-btn" data-value="birthday" onclick="window.selectCategory(this,'category')">
+                            <span class="cat-icon">🎂</span>Birthday
+                        </button>
+                        <button type="button" class="cat-btn" data-value="event" onclick="window.selectCategory(this,'category')">
+                            <span class="cat-icon">📅</span>Event
+                        </button>
+                        <button type="button" class="cat-btn" data-value="note" onclick="window.selectCategory(this,'category')">
+                            <span class="cat-icon">📝</span>Note
+                        </button>
+                        <button type="button" class="cat-btn" data-value="travel" onclick="window.selectCategory(this,'category')">
+                            <span class="cat-icon">✈️</span>Travel
+                        </button>
+                        <button type="button" class="cat-btn" data-value="payment" onclick="window.selectCategory(this,'category')">
+                            <span class="cat-icon">💳</span>Payment
+                        </button>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>📆 Date</label>
+                            <input type="date" id="date" class="form-control">
+                        </div>
+                        <div class="form-group">
+                            <label>⏰ Time</label>
+                            <input type="time" id="time" class="form-control">
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>🔁 Frequency</label>
+                            <select id="frequency" class="form-control" onchange="window.toggleCustomDays('frequency','custom')">
+                                <option value="none">One time only</option>
+                                <option value="daily">Daily</option>
+                                <option value="weekly">Weekly</option>
+                                <option value="monthly">Monthly</option>
+                                <option value="yearly">Yearly</option>
+                                <option value="custom">Custom…</option>
+                            </select>
+                        </div>
+                        <div class="form-group" id="customTypeDiv" style="display:none;">
+                            <label>🔽 Custom Type</label>
+                            <select id="customType" class="form-control" onchange="window.toggleCustomType('custom')">
+                                <option value="days">Days</option>
+                                <option value="hours">Hours</option>
+                                <option value="minutes">Minutes</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div id="customDiv" style="display:none;">
+                        <div class="form-group" id="customDaysFieldDiv" style="display:none;">
+                            <label>🔢 Every X Days</label>
+                            <input type="number" id="customDaysVal" class="form-control" min="2" placeholder="e.g. 3">
+                        </div>
+                        <div class="form-group" id="customHoursFieldDiv" style="display:none;">
+                            <label>🔢 Every X Hours</label>
+                            <input type="number" id="customHoursVal" class="form-control" min="1" placeholder="e.g. 2">
+                        </div>
+                        <div class="form-group" id="customMinutesFieldDiv" style="display:none;">
+                            <label>🔢 Every X Minutes</label>
+                            <input type="number" id="customMinutesVal" class="form-control" min="1" placeholder="e.g. 15">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>📍 Location (Optional)</label>
+                        <input type="text" id="location" class="form-control" placeholder="Add a location">
+                    </div>
+
+                    <div class="form-group">
+                        <label>💬 Notes (Optional)</label>
+                        <textarea id="notes" class="form-control" rows="2" placeholder="Extra details..."></textarea>
+                    </div>
+
+                    <button type="button" class="btn-submit" id="submitBtn" onclick="window.saveReminder()">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                        Save Reminder
+                    </button>
+                </div>
+            </div>
+
+            <!-- ── LIST PANEL ── -->
+            <div id="listPanel">
+                <div class="toolbar-stack">
+                    <div class="search-wrap">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                        <input type="search" id="searchListInput" class="search-input" placeholder="Search active reminders…" autocomplete="off">
+                        <button type="button" id="searchListClear" class="search-clear" aria-label="Clear search">×</button>
+                    </div>
+                    <div class="filters">
+                        <div class="chip active" data-filter="all"      onclick="window.setFilter(this)">All</div>
+                        <div class="chip" data-filter="medicine"        onclick="window.setFilter(this)">💊 Medicine</div>
+                        <div class="chip" data-filter="birthday"        onclick="window.setFilter(this)">🎂 Birthdays</div>
+                        <div class="chip" data-filter="event"           onclick="window.setFilter(this)">📅 Events</div>
+                        <div class="chip" data-filter="note"            onclick="window.setFilter(this)">📝 Notes</div>
+                        <div class="chip" data-filter="travel"          onclick="window.setFilter(this)">✈️ Travel</div>
+                        <div class="chip" data-filter="payment"         onclick="window.setFilter(this)">💳 Payment</div>
+                    </div>
+                </div>
+                <div id="remindersList" class="grid-view"></div>
+            </div>
+
+            <!-- ── ARCHIVE PANEL ── -->
+            <div id="archivePanel" style="display:none;">
+                <div class="toolbar-stack">
+                    <div class="search-wrap">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                        <input type="search" id="searchArchiveInput" class="search-input" placeholder="Search archived reminders…" autocomplete="off">
+                        <button type="button" id="searchArchiveClear" class="search-clear" aria-label="Clear search">×</button>
+                    </div>
+                    <div class="filters">
+                        <div class="chip active" data-filter="all"      onclick="window.setArchiveFilter(this)">All</div>
+                        <div class="chip" data-filter="medicine"        onclick="window.setArchiveFilter(this)">💊 Medicine</div>
+                        <div class="chip" data-filter="birthday"        onclick="window.setArchiveFilter(this)">🎂 Birthdays</div>
+                        <div class="chip" data-filter="event"           onclick="window.setArchiveFilter(this)">📅 Events</div>
+                        <div class="chip" data-filter="note"            onclick="window.setArchiveFilter(this)">📝 Notes</div>
+                        <div class="chip" data-filter="travel"          onclick="window.setArchiveFilter(this)">✈️ Travel</div>
+                        <div class="chip" data-filter="payment"         onclick="window.setArchiveFilter(this)">💳 Payment</div>
+                    </div>
+                </div>
+                <div id="archiveList" class="grid-view"></div>
+            </div>
+
+        </div><!-- /content-area -->
+    </div><!-- /main-col -->
+</div><!-- /app-shell -->
+
+<!-- ══ VIEW MODAL ══ -->
+<div class="modal-overlay" id="viewModal">
+    <div class="modal-box">
+        <div class="modal-title">
+            <span id="viewModalTitle">Reminder</span>
+            <button type="button" class="btn-close" onclick="window.closeModal('viewModal')">✕</button>
+        </div>
+        <div id="viewModalBody" style="display:flex;flex-direction:column;gap:2px;margin-bottom:20px;"></div>
+        <div id="viewModalActions" style="display:flex; flex-direction:column; gap:10px;"></div>
+    </div>
+</div>
+
+<!-- ══ EDIT MODAL ══ -->
+<div class="modal-overlay" id="editModal">
+    <div class="modal-box">
+        <div class="modal-title">
+            <span>✏️ Edit Reminder</span>
+            <button type="button" class="btn-close" onclick="window.closeModal('editModal')">✕</button>
+        </div>
+
+        <div class="form-group">
+            <label>Title</label>
+            <input type="text" id="editTitle" class="form-control">
+        </div>
+
+        <div class="section-label">Category</div>
+        <input type="hidden" id="editCategory">
+        <div class="category-strip" id="editModalCats">
+            <button type="button" class="cat-btn" data-value="medicine" onclick="window.selectCategory(this,'editCategory')">
+                <span class="cat-icon">💊</span>Medicine
+            </button>
+            <button type="button" class="cat-btn" data-value="birthday" onclick="window.selectCategory(this,'editCategory')">
+                <span class="cat-icon">🎂</span>Birthday
+            </button>
+            <button type="button" class="cat-btn" data-value="event" onclick="window.selectCategory(this,'editCategory')">
+                <span class="cat-icon">📅</span>Event
+            </button>
+            <button type="button" class="cat-btn" data-value="note" onclick="window.selectCategory(this,'editCategory')">
+                <span class="cat-icon">📝</span>Note
+            </button>
+            <button type="button" class="cat-btn" data-value="travel" onclick="window.selectCategory(this,'editCategory')">
+                <span class="cat-icon">✈️</span>Travel
+            </button>
+            <button type="button" class="cat-btn" data-value="payment" onclick="window.selectCategory(this,'editCategory')">
+                <span class="cat-icon">💳</span>Payment
+            </button>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group"><label>📆 Date</label><input type="date" id="editDate" class="form-control"></div>
+            <div class="form-group"><label>⏰ Time</label><input type="time" id="editTime" class="form-control"></div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label>🔁 Frequency</label>
+                <select id="editFrequency" class="form-control" onchange="window.toggleCustomDays('editFrequency','editCustom')">
+                    <option value="none">One time only</option>
+                    <option value="daily">Daily</option>
+                    <option value="weekly">Weekly</option>
+                    <option value="monthly">Monthly</option>
+                    <option value="yearly">Yearly</option>
+                    <option value="custom">Custom…</option>
+                </select>
+            </div>
+            <div class="form-group" id="editCustomTypeDiv" style="display:none;">
+                <label>🔽 Custom Type</label>
+                <select id="editCustomType" class="form-control" onchange="window.toggleCustomType('editCustom')">
+                    <option value="days">Days</option>
+                    <option value="hours">Hours</option>
+                    <option value="minutes">Minutes</option>
+                </select>
+            </div>
+        </div>
+        <div id="editCustomDiv" style="display:none;">
+            <div class="form-group" id="editCustomDaysFieldDiv" style="display:none;">
+                <label>🔢 Every X Days</label>
+                <input type="number" id="editCustomDaysVal" class="form-control" min="2">
+            </div>
+            <div class="form-group" id="editCustomHoursFieldDiv" style="display:none;">
+                <label>🔢 Every X Hours</label>
+                <input type="number" id="editCustomHoursVal" class="form-control" min="1">
+            </div>
+            <div class="form-group" id="editCustomMinutesFieldDiv" style="display:none;">
+                <label>🔢 Every X Minutes</label>
+                <input type="number" id="editCustomMinutesVal" class="form-control" min="1">
+            </div>
+        </div>
+        <div class="form-group"><label>📍 Location</label><input type="text" id="editLocation" class="form-control"></div>
+        <div class="form-group"><label>💬 Notes</label><textarea id="editNotes" class="form-control" rows="2"></textarea></div>
+        <button type="button" class="btn-submit" id="updateBtn" onclick="window.updateReminder()">💾 Save Changes</button>
+    </div>
+</div>
+
+<!-- ══ DELETE MODAL ══ -->
+<div class="modal-overlay" id="deleteModal">
+    <div class="modal-box">
+        <div class="delete-body">
+            <div class="del-icon">🗑️</div>
+            <h3>Delete Reminder?</h3>
+            <p id="deleteModalMsg">This action cannot be undone.</p>
+            <div class="btn-row">
+                <button type="button" class="btn-cancel" onclick="window.closeModal('deleteModal')">Keep It</button>
+                <button type="button" class="btn-danger" id="confirmDeleteBtn" onclick="window.confirmDelete()">Yes, Delete</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="toast" id="toast">Saved!</div>
+
+<!-- ══ FIREBASE LOGIC ══ -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+import { getDatabase, ref, set, update, remove, onValue } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+
+const firebaseConfig = {
+    apiKey: "AIzaSyAc46X6MIXI-moZ2oTy2ShiDv6IrjhVQC4",
+    authDomain: "finance-app-23309.firebaseapp.com",
+    databaseURL: "https://finance-app-23309-default-rtdb.europe-west1.firebasedatabase.app",
+    projectId: "finance-app-23309",
+    storageBucket: "finance-app-23309.firebasestorage.app",
+    messagingSenderId: "268979076437",
+    appId: "1:268979076437:web:204abafc00e7558f4e83dc"
+};
+
+const app  = initializeApp(firebaseConfig);
+const db   = getDatabase(app);
+const auth = getAuth(app);
+
+window.reminders     = [];
+window.currentFilter = 'all';
+window.archiveFilter = 'all';
+window.searchList    = '';
+window.searchArchive = '';
+window.editingId     = null;
+window.deletingId    = null;
+let unsubscribeDb    = null;
+
+const CAT_ICONS  = { medicine:'💊', birthday:'🎂', event:'📅', note:'📝', travel:'✈️', payment:'💳' };
+const CAT_LABELS = { medicine:'Medicine', birthday:'Birthday', event:'Event', note:'Note', travel:'Travel', payment:'Payment' };
+const FREQ_LABELS= { none:'One Time Only', daily:'Daily', weekly:'Weekly', monthly:'Monthly', yearly:'Yearly', custom:'Custom' };
+
+// Theme sync
+function syncThemeMeta() {
+    const meta = document.getElementById('themeColorMeta');
+    if (!meta) return;
+    meta.setAttribute('content', document.documentElement.dataset.theme === 'dark' ? '#0B0E17' : '#4F46E5');
+}
+syncThemeMeta();
+window.toggleTheme = function() {
+    const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = next;
+    try { localStorage.setItem('reminder-theme', next); } catch (e) {}
+    syncThemeMeta();
+};
+
+function getFreqLabel(r) {
+    if (r.frequency === 'none' || !r.frequency) return 'One Time Only';
+    if (r.frequency !== 'custom') return `🔁 ${FREQ_LABELS[r.frequency] || r.frequency}`;
+    
+    const unit = r.customUnit || 'days';
+    let n = 1;
+    
+    if (unit === 'days') n = r.customDays || 1;
+    else if (unit === 'hours') n = r.customHours || 1;
+    else if (unit === 'minutes') n = r.customMinutes || 1;
+
+    const unitLabel = n == 1 ? unit.slice(0, -1) : unit;
+    return `🔁 Every ${n} ${unitLabel}`;
+}
+
+function getCountdownInfo(r) {
+    if (!r.date) return { cls: '', badge: '', urgent: false };
+    const target = new Date(`${r.date}T${r.time || '00:00'}`);
+    if (isNaN(target.getTime())) return { cls: '', badge: '', urgent: false };
+    const now = new Date();
+    const diffMs = target - now;
+    const absMs = Math.abs(diffMs);
+
+    const mins  = Math.floor(absMs / 60000);
+    const hours = Math.floor(absMs / 3600000);
+    const days  = Math.floor(absMs / 86400000);
+    const remainderMins = mins % 60;
+
+    if (diffMs < 0) {
+        let label = '';
+        if (days >= 1) label = `${days} day(s)`;
+        else if (hours >= 1) label = remainderMins > 0 ? `${hours}h ${remainderMins}m` : `${hours}h`;
+        else label = `${Math.max(mins, 1)}m`;
+        return { cls: ' overdue', badge: `<span class="r-badge overdue">⚠️ Overdue ${label}</span>`, urgent: true };
+    }
+
+    if (days >= 4)  return { cls: '', badge: `<span class="r-badge">⏳ In ${days}d</span>`, urgent: false };
+    if (days === 3) return { cls: ' countdown-3', badge: `<span class="r-badge countdown-3">⏳ In 3 days</span>`, urgent: false };
+    if (days === 2) return { cls: ' countdown-2', badge: `<span class="r-badge countdown-2">⏳ In 2 days</span>`, urgent: true };
+    if (days === 1) return { cls: ' countdown-1', badge: `<span class="r-badge countdown-1">🔥 Tomorrow</span>`, urgent: true };
+
+    if (hours >= 1) {
+        const timeLabel = remainderMins > 0 ? `${hours}h ${remainderMins}m` : `${hours}h`;
+        return { cls: ' countdown-1', badge: `<span class="r-badge countdown-1">🚨 In ${timeLabel}</span>`, urgent: true };
+    }
+    if (mins >= 1) return { cls: ' countdown-1', badge: `<span class="r-badge countdown-1">🚨 In ${mins}m</span>`, urgent: true };
+
+    return { cls: ' countdown-1', badge: `<span class="r-badge countdown-1">🚨 Now!</span>`, urgent: true };
+}
+
+// ==========================================
+// AUTHENTICATION & UI SETUP (SHA-256 RESTRICTED)
+// ==========================================
+const ALLOWED_EMAIL_HASH = "24a8875545b9c0867169cc58a471fd522134a0c8ac795110f4111a9fbdae7d14";
+
+async function hashEmail(email) {
+    if (!email) return "";
+    const msgBuffer = new TextEncoder().encode(email.toLowerCase().trim());
+    const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
+    const hashArray = Array.from(new Uint8Array(hashBuffer));
+    return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+onAuthStateChanged(auth, async (user) => {
+    if (user) {
+        const userHash = await hashEmail(user.email || "");
+        if (userHash !== ALLOWED_EMAIL_HASH) {
+            await signOut(auth);
+            const errDiv = document.getElementById('loginError');
+            if (errDiv) {
+                errDiv.textContent = "Access Denied: Account not authorized.";
+                errDiv.style.display = 'block';
+            }
+            return;
+        }
+
+        document.getElementById('loginOverlay').style.display = 'none';
+        document.getElementById('appShell').classList.add('visible');
+        const errDiv = document.getElementById('loginError');
+        if (errDiv) errDiv.style.display = 'none';
+
+        window.switchTab('list');
+        startDatabaseSync();
+    } else {
+        document.getElementById('loginOverlay').style.display = 'flex';
+        document.getElementById('appShell').classList.remove('visible');
+        if (unsubscribeDb) { unsubscribeDb(); unsubscribeDb = null; }
+        window.reminders = [];
+        window.renderList();
+        window.renderArchive();
+    }
+});
+
+window.handleGoogleLogin = async function() {
+    const provider = new GoogleAuthProvider();
+    const btn = document.getElementById('googleLoginBtn');
+    const errDiv = document.getElementById('loginError');
+
+    if (btn) { btn.innerHTML = 'Verifying…'; btn.disabled = true; }
+    if (errDiv) errDiv.style.display = 'none';
+
+    try {
+        await signInWithPopup(auth, provider);
+    } catch (error) {
+        if (errDiv) {
+            errDiv.textContent = 'Authentication failed: ' + error.message;
+            errDiv.style.display = 'block';
+        }
+        if (btn) {
+            btn.innerHTML = `<img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="" style="width: 20px; height: 20px;"> Sign in with Google`;
+            btn.disabled = false;
+        }
+    }
+};
+
+window.logout = async function() {
+    try { await signOut(auth); } catch (e) { console.error(e); }
+};
+
+// ── DATABASE SYNC ──
+function startDatabaseSync() {
+    const remindersRef = ref(db, 'reminders');
+    unsubscribeDb = onValue(remindersRef, (snapshot) => {
+        const data = snapshot.val();
+        window.reminders = [];
+        if (data) { for (let key in data) window.reminders.push(data[key]); }
+        updateBadge();
+        window.renderList();
+        window.renderArchive();
+        setCloudStatus('ok', 'Live sync with Firebase active');
+    }, () => {
+        setCloudStatus('error', 'Firebase connection lost or permission denied.');
+    });
+}
+
+// ── CRUD ──
+window.saveReminder = async function() {
+    const reminder = gatherFormData('title','date','time','frequency','custom','category','location','notes');
+    if (!reminder) return;
+    reminder.id = Date.now().toString(); reminder.status = 'pending';
+    const btn = document.getElementById('submitBtn');
+    btn.innerHTML = '⏳ Saving…'; btn.disabled = true;
+    try {
+        await set(ref(db, 'reminders/' + reminder.id), reminder);
+        showToast('✅ Saved to Firebase!');
+        resetForm();
+        window.switchTab('list');
+    } catch (e) {
+        showToast('⚠️ Error saving.');
+    } finally {
+        btn.innerHTML = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg> Save Reminder';
+        btn.disabled = false;
+    }
+};
+
+window.updateReminder = async function() {
+    const updated = gatherFormData('editTitle','editDate','editTime','editFrequency','editCustom','editCategory','editLocation','editNotes');
+    if (!updated) return;
+    updated.id = window.editingId; updated.status = 'pending';
+    const btn = document.getElementById('updateBtn');
+    btn.innerHTML = '⏳ Saving…'; btn.disabled = true;
+    try {
+        await update(ref(db, 'reminders/' + updated.id), updated);
+        showToast('✅ Updated successfully!');
+        window.closeModal('editModal');
+    } catch (e) {
+        showToast('⚠️ Error updating.');
+    } finally {
+        btn.innerHTML = '💾 Save Changes'; btn.disabled = false;
+    }
+};
+
+window.confirmDelete = async function() {
+    const btn = document.getElementById('confirmDeleteBtn');
+    btn.textContent = 'Deleting…'; btn.disabled = true;
+    try {
+        await remove(ref(db, 'reminders/' + window.deletingId));
+        showToast('🗑️ Deleted permanently.');
+        window.closeModal('deleteModal');
+    } catch (e) {
+        showToast('⚠️ Error deleting.');
+    } finally {
+        btn.textContent = 'Yes, Delete'; btn.disabled = false;
+    }
+};
+
+// ── HELPERS ──
+function gatherFormData(t, d, tm, f, prefix, c, l, n) {
+    const title = document.getElementById(t).value.trim();
+    const date  = document.getElementById(d).value;
+    const time  = document.getElementById(tm).value;
+    const freq  = document.getElementById(f).value;
+
+    let customDays = 0, customHours = 0, customMinutes = 0, customUnit = 'days';
+
+    if (freq === 'custom') {
+        customUnit = document.getElementById(`${prefix}Type`).value;
+        const label = customUnit.charAt(0).toUpperCase() + customUnit.slice(1);
+        const raw = document.getElementById(`${prefix}${label}Val`).value;
+        const minVal = customUnit === 'days' ? 2 : 1;
+
+        if (!raw || parseInt(raw) < minVal) {
+            showToast(`Invalid repeat value (min ${minVal} ${customUnit}).`);
+            return null;
+        }
+
+        const val = parseInt(raw);
+        if (customUnit === 'days') customDays = val;
+        else if (customUnit === 'hours') customHours = val;
+        else if (customUnit === 'minutes') customMinutes = val;
+    }
+
+    if (!title || !date || !time) { showToast('Missing required fields.'); return null; }
+
+    return {
+        title, date, time, frequency: freq,
+        customUnit, customDays, customHours, customMinutes,
+        category:   document.getElementById(c).value || 'medicine',
+        location:   document.getElementById(l).value.trim(),
+        notes:      document.getElementById(n).value.trim()
+    };
+}
+
+function matchesSearch(r, q) {
+    if (!q) return true;
+    const hay = `${r.title || ''} ${r.location || ''} ${r.notes || ''} ${CAT_LABELS[r.category] || ''}`.toLowerCase();
+    return hay.includes(q);
+}
+
+const SVG_CAL   = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>`;
+const SVG_CLK   = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>`;
+const SVG_CHECK = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`;
+const SVG_EDIT  = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>`;
+const SVG_TRASH = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>`;
+
+window.renderList = function() {
+    const container = document.getElementById('remindersList');
+    if (!container) return;
+    const active = window.reminders.filter(r => r.status !== 'done');
+    const q = (window.searchList || '').trim().toLowerCase();
+    const filtered = active.filter(r =>
+        (window.currentFilter === 'all' || r.category === window.currentFilter) && matchesSearch(r, q)
+    );
+    if (filtered.length === 0) {
+        container.innerHTML = `<div class="empty-state"><div class="empty-icon">🚨</div><p>${q ? 'No reminders match your search.' : 'No active reminders yet.'}</p></div>`;
+        return;
+    }
+    const sorted = [...filtered].sort((a,b) => new Date((a.date||'')+'T'+(a.time||'')) - new Date((b.date||'')+'T'+(b.time||'')));
+
+    container.innerHTML = sorted.map(r => {
+        const freqLabel = getFreqLabel(r);
+        const catIcon = CAT_ICONS[r.category] || '🚨';
+        const catLabel = CAT_LABELS[r.category] || r.category;
+        const { cls: countdownClass, badge: countdownBadge } = getCountdownInfo(r);
+
+        return `
+        <article class="reminder-item cat-${escHtml(r.category || 'medicine')}${countdownClass}" onclick="window.viewReminder('${r.id}')">
+            <div class="r-card-head">
+                <div class="r-card-ident">
+                    <div class="reminder-cat-icon">${catIcon}</div>
+                    <div class="r-title-wrap">
+                        <div class="reminder-title">${escHtml(r.title)}</div>
+                        <div class="r-cat-sub"><span>${catLabel}</span></div>
+                    </div>
+                </div>
+                ${countdownBadge}
+            </div>
+
+            <div class="r-card-body">
+                <div class="r-datetime-row">
+                    <span class="r-dt-chip">${SVG_CAL} ${r.date || '—'}</span>
+                    <span class="r-dt-chip">${SVG_CLK} ${r.time || '—'}</span>
+                </div>
+                ${r.notes ? `<div class="r-notes-preview">${escHtml(r.notes)}</div>` : ''}
+            </div>
+
+            <div class="r-card-foot">
+                <div class="reminder-badges">
+                    <span class="r-badge freq">${freqLabel}</span>
+                    ${r.location ? `<span class="r-badge loc">📍 ${escHtml(r.location)}</span>` : ''}
+                </div>
+                <div class="item-actions" onclick="event.stopPropagation()">
+                    <button type="button" class="icon-btn done" onclick="window.markDone('${r.id}')" title="Mark as done">${SVG_CHECK} Done</button>
+                    <button type="button" class="icon-btn edit" onclick="window.openEdit('${r.id}')" title="Edit" aria-label="Edit">${SVG_EDIT}</button>
+                    <button type="button" class="icon-btn del"  onclick="window.openDelete('${r.id}')" title="Delete" aria-label="Delete">${SVG_TRASH}</button>
+                </div>
+            </div>
+        </article>`;
+    }).join('');
+};
+
+window.renderArchive = function() {
+    const container = document.getElementById('archiveList');
+    if (!container) return;
+    const done = window.reminders.filter(r => r.status === 'done');
+    const q = (window.searchArchive || '').trim().toLowerCase();
+    const filtered = done.filter(r =>
+        (window.archiveFilter === 'all' || r.category === window.archiveFilter) && matchesSearch(r, q)
+    );
+    if (filtered.length === 0) {
+        container.innerHTML = `<div class="empty-state"><div class="empty-icon">📦</div><p>${q ? 'No archived reminders match your search.' : 'No archived reminders yet.'}</p></div>`;
+        return;
+    }
+    const sorted = [...filtered].sort((a,b) => (b.completedAt||0) - (a.completedAt||0));
+
+    container.innerHTML = sorted.map(r => {
+        const freqLabel = getFreqLabel(r);
+        const catIcon = CAT_ICONS[r.category] || '🚨';
+        const catLabel = CAT_LABELS[r.category] || r.category;
+
+        return `
+        <article class="reminder-item cat-${escHtml(r.category || 'medicine')} status-done" onclick="window.viewReminder('${r.id}')">
+            <div class="r-card-head">
+                <div class="r-card-ident">
+                    <div class="reminder-cat-icon">${catIcon}</div>
+                    <div class="r-title-wrap">
+                        <div class="reminder-title">${escHtml(r.title)}</div>
+                        <div class="r-cat-sub"><span>${catLabel}</span></div>
+                    </div>
+                </div>
+                <span class="r-badge done">✅ Done</span>
+            </div>
+
+            <div class="r-card-body">
+                <div class="r-datetime-row">
+                    <span class="r-dt-chip">${SVG_CAL} ${r.date || '—'}</span>
+                    <span class="r-dt-chip">${SVG_CLK} ${r.time || '—'}</span>
+                </div>
+                ${r.notes ? `<div class="r-notes-preview">${escHtml(r.notes)}</div>` : ''}
+            </div>
+
+            <div class="r-card-foot">
+                <div class="reminder-badges">
+                    <span class="r-badge freq">${freqLabel}</span>
+                    ${r.location ? `<span class="r-badge loc">📍 ${escHtml(r.location)}</span>` : ''}
+                </div>
+                <div class="item-actions" onclick="event.stopPropagation()">
+                    <button type="button" class="icon-btn edit" onclick="window.openEdit('${r.id}')" title="Edit for future reference" aria-label="Edit">${SVG_EDIT}</button>
+                    <button type="button" class="icon-btn del"  onclick="window.openDelete('${r.id}')" title="Delete permanently" aria-label="Delete">${SVG_TRASH}</button>
+                </div>
+            </div>
+        </article>`;
+    }).join('');
+};
+
+window.markDone = async function(id) {
+    const r = window.reminders.find(x => x.id === id);
+    if (!r) return;
+
+    try {
+        const freq = (r.frequency || '').trim().toLowerCase();
+        if (freq === 'custom') {
+            let nextDate = new Date(`${r.date}T${r.time || '00:00'}`);
+            const unit = (r.customUnit || 'days').trim().toLowerCase();
+            const primary = unit === 'days' ? r.customDays : unit === 'hours' ? r.customHours : r.customMinutes;
+            const amount = parseInt(primary) || parseInt(r.customDays) || parseInt(r.customHours) || parseInt(r.customMinutes) || 1;
+
+            if (unit === 'days')    nextDate.setDate(nextDate.getDate() + amount);
+            if (unit === 'hours')   nextDate.setHours(nextDate.getHours() + amount);
+            if (unit === 'minutes') nextDate.setMinutes(nextDate.getMinutes() + amount);
+
+            const y = nextDate.getFullYear();
+            const mo = String(nextDate.getMonth() + 1).padStart(2, '0');
+            const d = String(nextDate.getDate()).padStart(2, '0');
+            const newDateStr = `${y}-${mo}-${d}`;
+            const hh = String(nextDate.getHours()).padStart(2, '0');
+            const mi = String(nextDate.getMinutes()).padStart(2, '0');
+            const newTimeStr = `${hh}:${mi}`;
+
+            await update(ref(db, 'reminders/' + id), { date: newDateStr, time: newTimeStr });
+            showToast(`⏳ Rescheduled for ${newDateStr} ${newTimeStr}!`);
+        } else {
+            await update(ref(db, 'reminders/' + id), { status: 'done', completedAt: Date.now() });
+            showToast('✅ Marked as done — moved to Archive.');
+        }
+    } catch (e) {
+        console.error(e);
+        showToast('⚠️ Error updating.');
+    }
+};
+
+window.switchTab = function(tab) {
+    const isCreate  = tab === 'create';
+    const isArchive = tab === 'archive';
+    const isList    = tab === 'list';
+
+    document.getElementById('createPanel').style.display  = isCreate  ? '' : 'none';
+    document.getElementById('listPanel').style.display    = isList    ? '' : 'none';
+    document.getElementById('archivePanel').style.display = isArchive ? '' : 'none';
+
+    document.getElementById('tabCreate').classList.toggle('active', isCreate);
+    document.getElementById('tabList').classList.toggle('active', isList);
+    document.getElementById('tabArchive').classList.toggle('active', isArchive);
+
+    document.getElementById('navCreate').classList.toggle('active', isCreate);
+    document.getElementById('navList').classList.toggle('active', isList);
+    document.getElementById('navArchive').classList.toggle('active', isArchive);
+
+    const titles = { create: 'New Reminder', list: 'My Reminders', archive: 'Archive' };
+    const subs   = { create: 'Add something worth remembering', list: 'Everything you\u2019ve set reminders for', archive: 'Completed reminders you can revisit or clear' };
+    document.getElementById('topbarTitle').textContent = titles[tab];
+    document.getElementById('topbarSub').textContent    = subs[tab];
+    document.getElementById('mobileSubText').textContent = subs[tab];
+    document.getElementById('topbarNewBtn').style.display = isCreate ? 'none' : 'inline-flex';
+
+    document.getElementById('remindersList').classList.toggle('grid-view', isList);
+    document.getElementById('archiveList').classList.toggle('grid-view', isArchive);
+};
+
+window.setFilter = function(el) {
+    el.closest('.filters').querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+    el.classList.add('active');
+    window.currentFilter = el.dataset.filter;
+    window.renderList();
+};
+
+window.setArchiveFilter = function(el) {
+    el.closest('.filters').querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+    el.classList.add('active');
+    window.archiveFilter = el.dataset.filter;
+    window.renderArchive();
+};
+
+// Search handlers
+function bindSearch(inputId, clearId, prop, renderFn) {
+    const inp = document.getElementById(inputId);
+    const clr = document.getElementById(clearId);
+    if (!inp || !clr) return;
+    inp.addEventListener('input', () => {
+        window[prop] = inp.value;
+        clr.classList.toggle('show', inp.value.length > 0);
+        renderFn();
+    });
+    clr.addEventListener('click', () => {
+        inp.value = '';
+        window[prop] = '';
+        clr.classList.remove('show');
+        renderFn();
+        inp.focus();
+    });
+}
+bindSearch('searchListInput', 'searchListClear', 'searchList', () => window.renderList());
+bindSearch('searchArchiveInput', 'searchArchiveClear', 'searchArchive', () => window.renderArchive());
+
+window.openModal  = function(id) { document.getElementById(id).classList.add('open'); };
+window.closeModal = function(id) { document.getElementById(id).classList.remove('open'); };
+
+window.viewReminder = function(id) {
+    const r = window.reminders.find(x => x.id === id);
+    if (!r) return;
+    window.editingId = id;
+    const isDone = r.status === 'done';
+    const freqLabel = getFreqLabel(r);
+    document.getElementById('viewModalTitle').textContent = (CAT_ICONS[r.category]||'🚨') + ' ' + (r.title||'Untitled');
+    document.getElementById('viewModalBody').innerHTML = `
+        <div class="detail-row"><span class="detail-icon">🏷️</span><div><div class="detail-key">Category</div><div class="detail-val">${CAT_LABELS[r.category]||r.category}</div></div></div>
+        <div class="detail-row"><span class="detail-icon">📆</span><div><div class="detail-key">Date</div><div class="detail-val">${r.date||'—'}</div></div></div>
+        <div class="detail-row"><span class="detail-icon">⏰</span><div><div class="detail-key">Time</div><div class="detail-val">${r.time||'—'}</div></div></div>
+        <div class="detail-row"><span class="detail-icon">🔁</span><div><div class="detail-key">Frequency</div><div class="detail-val">${freqLabel}</div></div></div>
+        <div class="detail-row"><span class="detail-icon">📊</span><div><div class="detail-key">Status</div><div class="detail-val">${isDone ? '✅ Done (Archived)' : 'Pending'}</div></div></div>
+        ${r.location?`<div class="detail-row"><span class="detail-icon">📍</span><div><div class="detail-key">Location</div><div class="detail-val">${escHtml(r.location)}</div></div></div>`:''}
+        ${r.notes?`<div class="detail-row"><span class="detail-icon">💬</span><div><div class="detail-key">Notes</div><div class="detail-val">${escHtml(r.notes)}</div></div></div>`:''}
+    `;
+    document.getElementById('viewModalActions').innerHTML = isDone ? `
+        <button type="button" class="btn-submit" onclick="window.closeModal('viewModal'); window.openEdit('${id}')">✏️ Edit Reminder</button>
+        <button type="button" class="btn-cancel" onclick="window.closeModal('viewModal'); window.openDelete('${id}')">🗑️ Delete from Archive</button>
+    ` : `
+        <button type="button" class="btn-submit" onclick="window.closeModal('viewModal'); window.markDone('${id}')">✅ Mark as Done</button>
+        <button type="button" class="btn-cancel" onclick="window.closeModal('viewModal'); window.openEdit('${id}')">✏️ Edit Reminder</button>
+    `;
+    window.openModal('viewModal');
+};
+
+window.openEdit = function(id) {
+    const r = window.reminders.find(x => x.id === id);
+    if (!r) return;
+    window.editingId = id;
+
+    document.getElementById('editTitle').value     = r.title    || '';
+    document.getElementById('editDate').value      = r.date     || '';
+    document.getElementById('editTime').value      = r.time     || '';
+    document.getElementById('editFrequency').value = r.frequency|| 'none';
+    document.getElementById('editLocation').value  = r.location || '';
+    document.getElementById('editNotes').value     = r.notes    || '';
+
+    const isCustom = r.frequency === 'custom';
+    const unit = r.customUnit || 'days';
+
+    document.getElementById('editCustomTypeDiv').style.display = isCustom ? 'block' : 'none';
+    document.getElementById('editCustomDiv').style.display     = isCustom ? 'block' : 'none';
+    document.getElementById('editCustomType').value = unit;
+
+    if (isCustom) {
+        window.toggleCustomType('editCustom');
+        if (unit === 'days') document.getElementById('editCustomDaysVal').value = r.customDays || '';
+        if (unit === 'hours') document.getElementById('editCustomHoursVal').value = r.customHours || '';
+        if (unit === 'minutes') document.getElementById('editCustomMinutesVal').value = r.customMinutes || '';
+    }
+
+    document.querySelectorAll('#editModalCats .cat-btn').forEach(b => b.classList.toggle('active', b.dataset.value === r.category));
+    document.getElementById('editCategory').value = r.category || 'medicine';
+    window.openModal('editModal');
+};
+
+window.openDelete = function(id) {
+    const r = window.reminders.find(x => x.id === id);
+    window.deletingId = id;
+    document.getElementById('deleteModalMsg').textContent = r ? `"${r.title}" will be permanently removed.` : 'This action cannot be undone.';
+    window.openModal('deleteModal');
+};
+
+window.selectCategory = function(btn, sid) {
+    btn.closest('.category-strip').querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById(sid).value = btn.dataset.value;
+};
+
+window.toggleCustomDays = function(sId, prefix) {
+    const freq = document.getElementById(sId).value;
+    const isCustom = freq === 'custom';
+    document.getElementById(`${prefix}TypeDiv`).style.display = isCustom ? 'block' : 'none';
+    document.getElementById(`${prefix}Div`).style.display     = isCustom ? 'block' : 'none';
+    if (isCustom) {
+        window.toggleCustomType(prefix);
+    } else {
+        ['Days','Hours','Minutes'].forEach(u => {
+            document.getElementById(`${prefix}${u}FieldDiv`).style.display = 'none';
+            document.getElementById(`${prefix}${u}Val`).value = '';
+        });
+    }
+};
+
+window.toggleCustomType = function(prefix) {
+    const type = document.getElementById(`${prefix}Type`).value;
+    ['days','hours','minutes'].forEach(u => {
+        const label = u.charAt(0).toUpperCase() + u.slice(1);
+        document.getElementById(`${prefix}${label}FieldDiv`).style.display = (u === type) ? 'block' : 'none';
+    });
+};
+
+document.querySelectorAll('.modal-overlay').forEach(el => {
+    el.addEventListener('click', e => { if (e.target === el) el.classList.remove('open'); });
+});
+
+function updateBadge() {
+    const activeItems  = window.reminders.filter(r => r.status !== 'done');
+    const archiveItems = window.reminders.filter(r => r.status === 'done');
+    const urgentCount  = activeItems.filter(r => getCountdownInfo(r).urgent).length;
+
+    document.getElementById('reminderCountMobile').textContent  = activeItems.length;
+    document.getElementById('reminderCountDesktop').textContent = activeItems.length;
+    document.getElementById('archiveCountMobile').textContent   = archiveItems.length;
+    document.getElementById('archiveCountDesktop').textContent  = archiveItems.length;
+
+    const statActive = document.getElementById('statActive');
+    const statUrgent = document.getElementById('statUrgent');
+    if (statActive) statActive.textContent = activeItems.length;
+    if (statUrgent) statUrgent.textContent = urgentCount;
+}
+
+function setCloudStatus(t, m) {
+    const dotHtml = `<div class="status-dot ${t}" title="${escHtml(m)}"></div>`;
+    const mStatus = document.getElementById('cloudStatusMobile');
+    const dStatus = document.getElementById('cloudStatusDesktop');
+    if (mStatus) mStatus.innerHTML = dotHtml;
+    if (dStatus) dStatus.innerHTML = dotHtml;
+}
+
+let toastTimer;
+function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+function resetForm() {
+    ['title','date','time','location','notes'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('frequency').value = 'none';
+    document.getElementById('customTypeDiv').style.display = 'none';
+    document.getElementById('customDiv').style.display = 'none';
+    document.getElementById('customType').value = 'days';
+    ['Days','Hours','Minutes'].forEach(u => {
+        document.getElementById(`custom${u}FieldDiv`).style.display = 'none';
+        document.getElementById(`custom${u}Val`).value = '';
+    });
+    document.querySelectorAll('#createPanel .cat-btn').forEach((b,i) => b.classList.toggle('active', i === 0));
+    document.getElementById('category').value = 'medicine';
+}
+
+function escHtml(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+</script>
+
+</body>
+</html>
