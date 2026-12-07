@@ -1,0 +1,22 @@
+{
+  "id": "pitaka-car-tracker",
+  "name": "Car Loan Tracker",
+  "short_name": "CarTracker",
+  "start_url": "./car_loan.html?mode=app",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#0d9488",
+  "icons": [
+    {
+      "src": "car-logo-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "car-logo-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

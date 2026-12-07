@@ -1,0 +1,1294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Car Loan Tracker</title>
+    <link rel="icon" type="image/ico" href="car-favicon.ico">
+    <link rel="manifest" href="car-manifest.json">
+    <meta name="theme-color" content="#4F46E5" id="themeColorMeta">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Car Loan Tracker">
+    <link rel="apple-touch-icon" href="car-192.png">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <script>
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./car-sw.js', { scope: './' })
+            .then(reg => console.log('Car Tracker Service Worker registered'))
+            .catch(err => console.error('Car Tracker Service Worker failed', err));
+        });
+      }
+    </script>
+
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('carloan-theme');
+          var dark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+          document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+        } catch (e) {}
+      })();
+    </script>
+
+    <style>
+        :root {
+            --primary: #4F46E5;
+            --primary-dark: #4338CA;
+            --violet: #7C3AED;
+            --primary-soft: rgba(79, 70, 229, 0.10);
+            --bg-color: #F2F5FC;
+            --bg-glow-1: rgba(79, 70, 229, 0.10);
+            --bg-glow-2: rgba(124, 58, 237, 0.08);
+            --card-bg: #FFFFFF;
+            --surface-2: #F8FAFC;
+            --surface-glass: rgba(255, 255, 255, 0.84);
+            --text-dark: #0F172A;
+            --text-muted: #64748B;
+            --border: rgba(15, 23, 42, 0.08);
+            --border-strong: rgba(15, 23, 42, 0.14);
+
+            --pending: #D97706;
+            --pending-bg: #FFFBEB;
+            --pending-border: rgba(245, 158, 11, 0.35);
+            --processing: #2563EB;
+            --processing-bg: #EFF6FF;
+            --processing-border: rgba(59, 130, 246, 0.32);
+            --paid: #059669;
+            --paid-bg: #ECFDF5;
+            --paid-border: rgba(16, 185, 129, 0.32);
+            --cancel: #DC2626;
+            --cancel-bg: #FEF2F2;
+            --cancel-border: rgba(239, 68, 68, 0.32);
+
+            --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.05);
+            --shadow-md: 0 12px 30px -12px rgba(15, 23, 42, 0.12), 0 2px 6px -2px rgba(15, 23, 42, 0.04);
+            --shadow-lg: 0 24px 54px -14px rgba(15, 23, 42, 0.22);
+            --ease: cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        :root[data-theme="dark"] {
+            --primary: #818CF8;
+            --primary-dark: #6366F1;
+            --violet: #A78BFA;
+            --primary-soft: rgba(129, 140, 248, 0.16);
+            --bg-color: #0B0E17;
+            --bg-glow-1: rgba(99, 102, 241, 0.14);
+            --bg-glow-2: rgba(139, 92, 246, 0.11);
+            --card-bg: #141927;
+            --surface-2: #1B2234;
+            --surface-glass: rgba(20, 25, 39, 0.84);
+            --text-dark: #F1F5F9;
+            --text-muted: #94A3B8;
+            --border: rgba(255, 255, 255, 0.08);
+            --border-strong: rgba(255, 255, 255, 0.15);
+
+            --pending: #FBBF24;
+            --pending-bg: rgba(245, 158, 11, 0.14);
+            --pending-border: rgba(251, 191, 36, 0.30);
+            --processing: #60A5FA;
+            --processing-bg: rgba(59, 130, 246, 0.15);
+            --processing-border: rgba(96, 165, 250, 0.30);
+            --paid: #34D399;
+            --paid-bg: rgba(16, 185, 129, 0.14);
+            --paid-border: rgba(52, 211, 153, 0.30);
+            --cancel: #F87171;
+            --cancel-bg: rgba(239, 68, 68, 0.15);
+            --cancel-border: rgba(248, 113, 113, 0.30);
+
+            --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
+            --shadow-md: 0 14px 32px -12px rgba(0, 0, 0, 0.55);
+            --shadow-lg: 0 24px 56px -12px rgba(0, 0, 0, 0.78);
+        }
+
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        html { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+        body {
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background-color: var(--bg-color);
+            background-image:
+                radial-gradient(640px circle at 10% 0%, var(--bg-glow-1), transparent 60%),
+                radial-gradient(520px circle at 92% 8%, var(--bg-glow-2), transparent 60%);
+            background-attachment: fixed;
+            color: var(--text-dark);
+            min-height: 100vh;
+            min-height: 100dvh;
+            line-height: 1.45;
+        }
+
+        button, input, select { font-family: inherit; color: inherit; }
+        :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+        /* ══ LOGIN OVERLAY ══ */
+        .login-overlay {
+            position: fixed; inset: 0; z-index: 9999;
+            background:
+                radial-gradient(600px circle at 20% 20%, rgba(99, 102, 241, 0.35), transparent 60%),
+                radial-gradient(520px circle at 80% 80%, rgba(139, 92, 246, 0.30), transparent 60%),
+                rgba(11, 14, 23, 0.92);
+            -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
+            display: flex; align-items: center; justify-content: center;
+            padding: max(20px, env(safe-area-inset-top)) 20px max(20px, env(safe-area-inset-bottom));
+        }
+        .login-box {
+            background: var(--card-bg); border: 1px solid var(--border);
+            padding: 40px 28px 34px; border-radius: 26px;
+            width: 100%; max-width: 390px; box-shadow: var(--shadow-lg);
+            text-align: center;
+            animation: loginPop 0.45s var(--ease);
+        }
+        @keyframes loginPop {
+            from { opacity: 0; transform: scale(0.93) translateY(14px); }
+            to   { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .login-emblem {
+            width: 68px; height: 68px; border-radius: 20px;
+            background: linear-gradient(135deg, #4F46E5 0%, #7C3AED 100%);
+            display: grid; place-items: center; font-size: 32px;
+            margin: 0 auto 18px;
+            box-shadow: 0 12px 28px -8px rgba(79, 70, 229, 0.55);
+        }
+        .login-box h2 {
+            font-size: 1.5rem; font-weight: 800; letter-spacing: -0.02em;
+            color: var(--text-dark); margin-bottom: 6px;
+        }
+        .login-sub {
+            font-size: 0.86rem; color: var(--text-muted); margin-bottom: 24px;
+        }
+        .login-error {
+            display: none; background: var(--cancel-bg); color: var(--cancel);
+            border: 1px solid var(--cancel-border);
+            padding: 12px 14px; border-radius: 12px; margin-bottom: 16px;
+            font-size: 0.83rem; font-weight: 600; text-align: left;
+        }
+        .form-control {
+            width: 100%; padding: 12px 14px; border: 1.5px solid var(--border-strong);
+            border-radius: 12px; font-size: 0.95rem; margin-bottom: 14px;
+            background: var(--surface-2); color: var(--text-dark);
+            transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+        }
+        .form-control:focus {
+            outline: none; border-color: var(--primary);
+            background: var(--card-bg); box-shadow: 0 0 0 3px var(--primary-soft);
+        }
+        .btn-primary {
+            width: 100%; padding: 14px 16px; border-radius: 14px;
+            font-size: 0.95rem; font-weight: 600; cursor: pointer;
+            transition: transform 0.2s var(--ease), box-shadow 0.2s, border-color 0.2s;
+        }
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-1px);
+            border-color: var(--primary) !important;
+            box-shadow: 0 0 0 3px var(--primary-soft) !important;
+        }
+        .btn-primary:active:not(:disabled) { transform: scale(0.98); }
+        .btn-primary:disabled { opacity: 0.7; cursor: not-allowed; }
+
+        /* ══ MAIN APP ══ */
+        .app-container {
+            max-width: 920px; margin: 0 auto;
+            padding: calc(14px + env(safe-area-inset-top)) 14px calc(56px + env(safe-area-inset-bottom));
+            display: none;
+            animation: fadeIn 0.35s ease;
+        }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        /* Sticky Glass Header */
+        .header {
+            position: sticky; top: 10px; z-index: 40;
+            display: flex; justify-content: space-between; align-items: center; gap: 10px;
+            padding: 10px 12px; margin-bottom: 18px;
+            background: var(--surface-glass);
+            -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+            border: 1px solid var(--border); border-radius: 18px;
+            box-shadow: var(--shadow-sm);
+        }
+        .header-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+        .header h1 {
+            font-size: 1.15rem; font-weight: 800; letter-spacing: -0.02em;
+            color: var(--text-dark); display: flex; align-items: center; gap: 6px;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+        .header-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+
+        .btn-icon {
+            background: var(--surface-2); border: 1px solid var(--border);
+            width: 38px; height: 38px; border-radius: 11px;
+            cursor: pointer; color: var(--text-dark); font-size: 1.05rem;
+            display: grid; place-items: center; flex-shrink: 0;
+            transition: background 0.16s, border-color 0.16s, transform 0.16s;
+        }
+        .btn-icon:hover { background: var(--card-bg); border-color: var(--border-strong); transform: translateY(-1px); }
+        .btn-icon:active { transform: scale(0.95); }
+        .btn-icon svg { width: 17px; height: 17px; }
+
+        .icon-sun { display: none; }
+        .icon-moon { display: block; }
+        :root[data-theme="dark"] .icon-sun { display: block; }
+        :root[data-theme="dark"] .icon-moon { display: none; }
+
+        .btn-logout {
+            background: var(--surface-2); border: 1px solid var(--border);
+            height: 38px; padding: 0 13px; border-radius: 11px;
+            cursor: pointer; color: var(--text-muted); font-weight: 700; font-size: 0.8rem;
+            transition: all 0.16s;
+        }
+        .btn-logout:hover { border-color: var(--cancel); color: var(--cancel); background: var(--cancel-bg); }
+
+        .card {
+            background: var(--card-bg); border: 1px solid var(--border);
+            padding: 18px; border-radius: 22px;
+            box-shadow: var(--shadow-md); margin-bottom: 18px;
+        }
+
+        /* Inputs */
+        .input-group { margin-bottom: 14px; }
+        .input-group label {
+            display: block; font-size: 0.72rem; font-weight: 700; color: var(--text-muted);
+            margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.05em;
+        }
+
+        /* Summary Grid */
+        .summary-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+        .summary-box {
+            position: relative; overflow: hidden; min-width: 0;
+            background: var(--surface-2); border: 1px solid var(--border);
+            padding: 16px 14px; border-radius: 16px; text-align: left;
+            transition: transform 0.2s var(--ease), border-color 0.2s;
+        }
+        .summary-box h3 {
+            font-size: 0.68rem; font-weight: 700; color: var(--text-muted);
+            text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px;
+        }
+        .summary-box p {
+            font-size: clamp(1rem, 3.6vw, 1.32rem); font-weight: 800;
+            letter-spacing: -0.02em; color: var(--primary);
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+        .summary-box.hero {
+            background: linear-gradient(135deg, #4F46E5 0%, #6D28D9 55%, #7C3AED 100%);
+            border-color: transparent;
+            box-shadow: 0 12px 26px -8px rgba(79, 70, 229, 0.42);
+        }
+        .summary-box.hero::after {
+            content: ''; position: absolute; width: 110px; height: 110px; border-radius: 50%;
+            right: -30px; top: -35px; background: rgba(255, 255, 255, 0.10); pointer-events: none;
+        }
+        .summary-box.hero h3 { color: rgba(255, 255, 255, 0.78); }
+        .summary-box.hero p { color: #fff; position: relative; z-index: 1; }
+
+        /* Year Navigation */
+        .year-nav {
+            display: flex; justify-content: space-between; align-items: center;
+            background: var(--surface-2); padding: 8px 10px; border-radius: 14px;
+            margin-bottom: 14px; border: 1px solid var(--border);
+        }
+        .year-nav h3 {
+            margin: 0; font-size: 1.15rem; font-weight: 800; letter-spacing: -0.015em;
+            color: var(--text-dark); font-variant-numeric: tabular-nums;
+        }
+        .btn-nav {
+            background: var(--card-bg); color: var(--text-dark);
+            border: 1px solid var(--border-strong);
+            width: 38px; height: 36px; border-radius: 10px;
+            font-weight: 700; font-size: 1rem; cursor: pointer;
+            display: grid; place-items: center; transition: all 0.16s;
+        }
+        .btn-nav:hover:not(:disabled) {
+            background: var(--primary); color: #fff; border-color: var(--primary);
+        }
+        .btn-nav:disabled { opacity: 0.35; cursor: not-allowed; }
+
+        /* List Tabs (Schedule / Archive) */
+        .list-tabs {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+            padding: 5px; border-radius: 14px;
+            background: var(--surface-2); border: 1px solid var(--border);
+            margin-bottom: 16px;
+        }
+        .list-tab {
+            padding: 9px 10px; border-radius: 10px; border: none;
+            background: transparent; font-weight: 700; font-size: 0.82rem; cursor: pointer;
+            color: var(--text-muted); text-align: center; transition: all 0.18s var(--ease);
+            display: flex; align-items: center; justify-content: center; gap: 7px;
+        }
+        .list-tab.active {
+            background: var(--card-bg); color: var(--primary);
+            box-shadow: var(--shadow-sm);
+        }
+        .list-tab .count {
+            font-size: 0.7rem; font-weight: 800;
+            background: var(--primary-soft); color: var(--primary);
+            padding: 2px 8px; border-radius: 999px; font-variant-numeric: tabular-nums;
+        }
+        .list-tab.active .count {
+            background: var(--primary); color: #fff;
+        }
+
+        .empty-msg {
+            text-align: center; color: var(--text-muted);
+            font-size: 0.9rem; padding: 36px 12px;
+            background: var(--surface-2); border: 1px dashed var(--border-strong);
+            border-radius: 16px;
+        }
+
+        /* Cloud Status */
+        .cloud-status { display: inline-flex; align-items: center; vertical-align: middle; margin-left: 4px; }
+        .live-dot {
+            width: 9px; height: 9px; border-radius: 50%; background: #10B981;
+            animation: livePulse 1.8s ease-out infinite;
+        }
+        .live-dot.connecting { background: #F59E0B; animation: liveBlink 1s ease-in-out infinite; }
+        .live-dot.offline { background: #EF4444; animation: none; box-shadow: 0 0 0 3px rgba(239,68,68,0.22); }
+        @keyframes livePulse {
+            0%   { box-shadow: 0 0 0 0 rgba(16,185,129,0.55); }
+            70%  { box-shadow: 0 0 0 9px rgba(16,185,129,0); }
+            100% { box-shadow: 0 0 0 0 rgba(16,185,129,0); }
+        }
+        @keyframes liveBlink { 50% { opacity: 0.3; } }
+        .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+        @media (prefers-reduced-motion: reduce) { .live-dot { animation: none; } }
+
+        /* Toast */
+        .toast {
+            position: fixed; top: 20px; left: 50%; transform: translateX(-50%) translateY(-100px);
+            background: var(--text-dark); color: var(--card-bg);
+            padding: 11px 20px; border-radius: 999px;
+            font-weight: 600; font-size: 0.86rem; box-shadow: var(--shadow-lg);
+            transition: transform 0.35s var(--ease); z-index: 4000; white-space: nowrap;
+        }
+        .toast.show { transform: translateX(-50%) translateY(0); }
+
+        /* ══ SETTINGS DRAWER (Burger Menu) ══ */
+        .drawer-overlay {
+            position: fixed; inset: 0; background: rgba(15, 23, 42, 0.52);
+            -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
+            z-index: 998; display: none; opacity: 0; transition: opacity 0.25s;
+        }
+        .drawer-overlay.open { display: block; opacity: 1; }
+        .drawer {
+            position: fixed; top: 0; left: 0; height: 100vh; height: 100dvh;
+            width: 330px; max-width: 88vw;
+            background: var(--card-bg); border-right: 1px solid var(--border);
+            border-radius: 0 24px 24px 0;
+            z-index: 999; transform: translateX(-100%);
+            transition: transform 0.32s var(--ease);
+            box-shadow: var(--shadow-lg); overflow-y: auto;
+            padding: calc(22px + env(safe-area-inset-top)) 20px calc(32px + env(safe-area-inset-bottom));
+        }
+        .drawer.open { transform: translateX(0); }
+        .drawer-header {
+            display: flex; justify-content: space-between; align-items: center;
+            padding-bottom: 16px; margin-bottom: 18px; border-bottom: 1px solid var(--border);
+        }
+        .drawer-header h2 { font-size: 1.12rem; font-weight: 800; color: var(--text-dark); }
+        .btn-close-drawer {
+            width: 34px; height: 34px; border-radius: 10px;
+            background: var(--surface-2); border: 1px solid var(--border);
+            cursor: pointer; font-size: 0.95rem; color: var(--text-muted);
+            display: grid; place-items: center;
+        }
+        .btn-close-drawer:hover { background: var(--border); color: var(--text-dark); }
+        .drawer-section-title {
+            font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em;
+            color: var(--text-muted); margin: 24px 0 10px;
+        }
+
+        .btn-save-setup {
+            width: 100%; padding: 13px; margin-top: 12px;
+            background: linear-gradient(135deg, #4F46E5 0%, #7C3AED 100%);
+            color: #fff; border: none; border-radius: 12px;
+            font-weight: 700; font-size: 0.94rem; cursor: pointer;
+            box-shadow: 0 8px 20px -6px rgba(79, 70, 229, 0.45);
+            transition: filter 0.2s, transform 0.15s;
+        }
+        .btn-save-setup:hover:not(:disabled) { filter: brightness(1.07); transform: translateY(-1px); }
+        .btn-save-setup:disabled { opacity: 0.7; cursor: not-allowed; }
+
+        .toggle-row {
+            display: flex; justify-content: space-between; align-items: center; gap: 12px;
+            padding: 14px; border-radius: 14px;
+            background: var(--surface-2); border: 1px solid var(--border);
+        }
+        .toggle-row-label { font-size: 0.88rem; font-weight: 700; color: var(--text-dark); }
+        .toggle-row-sub { font-size: 0.74rem; color: var(--text-muted); margin-top: 3px; line-height: 1.4; }
+        .switch { position: relative; width: 46px; height: 26px; flex-shrink: 0; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; inset: 0; background: var(--border-strong); border-radius: 999px; cursor: pointer; transition: 0.2s; }
+        .slider::before { content: ''; position: absolute; height: 20px; width: 20px; left: 3px; top: 3px; background: #fff; border-radius: 50%; transition: 0.2s; box-shadow: 0 1px 3px rgba(0,0,0,0.25); }
+        .switch input:checked + .slider { background: var(--primary); }
+        .switch input:checked + .slider::before { transform: translateX(20px); }
+
+        /* ══ MONTH BOXES ══ */
+        .list-hint { font-size: 0.76rem; color: var(--text-muted); margin-bottom: 10px; font-weight: 500; }
+        .status-badge {
+            display: inline-block; padding: 4px 12px; border-radius: 999px; border: 1px solid transparent;
+            font-weight: 700; font-size: 0.74rem; text-align: center; letter-spacing: 0.01em;
+        }
+        .status-pending    { background-color: var(--pending-bg); color: var(--pending); border-color: var(--pending-border) !important; }
+        .status-processing { background-color: var(--processing-bg); color: var(--processing); border-color: var(--processing-border) !important; }
+        .status-paid       { background-color: var(--paid-bg); color: var(--paid); border-color: var(--paid-border) !important; }
+        .status-cancel     { background-color: var(--cancel-bg); color: var(--cancel); border-color: var(--cancel-border) !important; }
+
+        .month-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+        @media (min-width: 520px) { .month-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; } }
+        @media (min-width: 860px) { .month-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; } }
+
+        .month-box {
+            position: relative; overflow: hidden;
+            display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+            min-height: 102px; padding: 16px 10px; border-radius: 16px;
+            border: 1.5px solid var(--border); background: var(--surface-2);
+            cursor: pointer; font-family: inherit; color: var(--text-dark);
+            transition: transform 0.18s var(--ease), box-shadow 0.18s var(--ease), border-color 0.18s;
+        }
+        .month-box:hover {
+            transform: translateY(-3px);
+            box-shadow: var(--shadow-md);
+            border-color: var(--primary);
+        }
+        .month-box:active { transform: scale(0.97); }
+        .month-box:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+        .month-box.box-pending    { background: var(--pending-bg); border-color: var(--pending-border); }
+        .month-box.box-processing { background: var(--processing-bg); border-color: var(--processing-border); }
+        .month-box.box-paid       { background: var(--paid-bg); border-color: var(--paid-border); }
+        .month-box.box-cancel     { background: var(--cancel-bg); border-color: var(--cancel-border); }
+
+        .mb-name { font-weight: 700; font-size: 1rem; letter-spacing: -0.01em; }
+        .month-box.flash { animation: boxFlash 1.8s ease; }
+        @keyframes boxFlash {
+            0%, 60% { box-shadow: 0 0 0 5px rgba(245, 158, 11, 0.55); }
+            100%    { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0); }
+        }
+
+        /* ══ MODALS ══ */
+        .modal-overlay {
+            position: fixed; inset: 0; z-index: 3000; display: none;
+            align-items: center; justify-content: center; padding: 18px;
+            background: rgba(15, 23, 42, 0.55);
+            -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+        }
+        .modal-overlay.open { display: flex; }
+        .modal-card {
+            position: relative; background: var(--card-bg); border: 1px solid var(--border);
+            width: 100%; max-width: 420px; border-radius: 24px;
+            padding: 26px 22px 22px; box-shadow: var(--shadow-lg);
+            max-height: 88dvh; overflow-y: auto;
+            animation: modalIn 0.22s var(--ease);
+        }
+        @keyframes modalIn {
+            from { transform: translateY(12px) scale(0.96); opacity: 0; }
+            to   { transform: none; opacity: 1; }
+        }
+        .modal-icon { font-size: 2.1rem; margin-bottom: 8px; }
+        .modal-title { font-size: 1.18rem; font-weight: 800; letter-spacing: -0.015em; margin-bottom: 6px; padding-right: 32px; }
+        .modal-sub { color: var(--text-muted); font-size: 0.88rem; margin-bottom: 16px; }
+        .modal-text { color: var(--text-dark); font-size: 0.94rem; line-height: 1.55; margin-bottom: 14px; }
+        .modal-note {
+            font-size: 0.82rem; color: var(--text-muted);
+            background: var(--surface-2); border: 1px solid var(--border);
+            border-radius: 12px; padding: 11px 13px; margin-bottom: 16px;
+        }
+        .modal-x {
+            position: absolute; top: 16px; right: 16px; width: 32px; height: 32px;
+            border-radius: 10px; border: 1px solid var(--border);
+            background: var(--surface-2); color: var(--text-muted);
+            cursor: pointer; font-size: 0.9rem; display: grid; place-items: center;
+        }
+        .modal-x:hover { background: var(--border); color: var(--text-dark); }
+
+        .pay-options { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+        .pay-option {
+            display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; cursor: pointer;
+            background: var(--surface-2); border: 1.5px solid var(--border);
+            border-radius: 14px; padding: 12px 14px;
+            transition: border-color 0.16s, background 0.16s, transform 0.12s;
+        }
+        .pay-option:hover { border-color: var(--primary); background: var(--card-bg); }
+        .pay-option:active { transform: scale(0.985); }
+        .pay-dot { width: 15px; height: 15px; border-radius: 50%; flex-shrink: 0; border-width: 2px; border-style: solid; }
+        .pay-text { flex: 1; display: flex; flex-direction: column; }
+        .pay-text b { font-size: 0.92rem; font-weight: 700; }
+        .pay-text small { color: var(--text-muted); font-size: 0.75rem; }
+        .pay-tag {
+            font-size: 0.68rem; font-weight: 700; padding: 3px 9px; border-radius: 999px;
+            background: var(--card-bg); border: 1px solid var(--border); color: var(--text-muted);
+        }
+        .pay-tag.suggested { background: var(--paid-bg); border-color: var(--paid-border); color: var(--paid); }
+
+        .modal-actions { display: flex; gap: 10px; }
+        .btn-secondary, .btn-confirm {
+            flex: 1; padding: 12px 14px; border-radius: 12px;
+            font-weight: 700; font-size: 0.9rem; cursor: pointer; transition: all 0.16s;
+        }
+        .btn-secondary {
+            background: var(--surface-2); color: var(--text-dark);
+            border: 1px solid var(--border-strong);
+        }
+        .btn-secondary:hover { background: var(--border); }
+        .btn-confirm {
+            background: linear-gradient(135deg, #4F46E5 0%, #7C3AED 100%);
+            color: #fff; border: none;
+            box-shadow: 0 6px 16px -4px rgba(79, 70, 229, 0.4);
+        }
+        .btn-confirm:hover:not(:disabled) { filter: brightness(1.06); }
+        .btn-confirm:disabled { opacity: 0.6; cursor: not-allowed; }
+
+        /* ══ DESKTOP RESPONSIVE ══ */
+        @media (min-width: 860px) {
+            .app-container { max-width: 960px; padding: 24px 32px 64px; }
+            .header { padding: 12px 16px; margin-bottom: 22px; }
+            .header h1 { font-size: 1.35rem; }
+            .summary-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+            .card { padding: 24px; }
+            .drawer { width: 360px; }
+        }
+    </style>
+</head>
+<body>
+
+<div id="loginOverlay" class="login-overlay">
+    <div class="login-box">
+        <div class="login-emblem" aria-hidden="true">🚘</div>
+        <h2>Car Loan Tracker</h2>
+        <p class="login-sub">Sign in with Google to view your schedule & payments</p>
+
+        <!-- Must have id="loginError" -->
+        <div id="loginError" class="login-error"></div>
+
+        <!-- Must have id="googleLoginBtn" -->
+        <button type="button" id="googleLoginBtn" class="btn-primary" onclick="window.handleGoogleLogin()" style="background: var(--surface-2); color: var(--text-dark); border: 1.5px solid var(--border-strong); display: flex; align-items: center; justify-content: center; gap: 10px; box-shadow: var(--shadow-sm);">
+            <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google Logo" style="width: 20px; height: 20px;">
+            Sign in with Google
+        </button>
+    </div>
+</div>
+
+<!-- ══ SETTINGS DRAWER (burger menu) ══ -->
+<div class="drawer-overlay" id="drawerOverlay" onclick="window.closeDrawer()"></div>
+<div class="drawer" id="settingsDrawer">
+    <div class="drawer-header">
+        <h2>⚙️ Loan Setup</h2>
+        <button class="btn-close-drawer" onclick="window.closeDrawer()" aria-label="Close Loan Setup">✕</button>
+    </div>
+
+    <div class="input-group">
+        <label>Monthly Amortization (₱)</label>
+        <input type="number" id="monthlyAmount" class="form-control" placeholder="e.g. 20000" oninput="window.rebuildScheduleDebounced()">
+    </div>
+    <div class="input-group">
+        <label>Total Months</label>
+        <input type="number" id="totalMonths" class="form-control" placeholder="e.g. 60" oninput="window.rebuildScheduleDebounced()">
+    </div>
+    <div class="input-group" style="margin-bottom: 4px;">
+        <label>Start Month</label>
+        <input type="month" id="startMonth" class="form-control" style="margin-bottom: 0;" onchange="window.rebuildSchedule()">
+    </div>
+
+    <button class="btn-save-setup" id="saveBtn" onclick="window.saveData()">💾 Save Setup</button>
+
+    <div class="drawer-section-title">🔔 Payment Reminder</div>
+    <div class="toggle-row">
+        <div>
+            <div class="toggle-row-label">Notify on the 25th</div>
+            <div class="toggle-row-sub">Push alert comes from Apps Script; this also turns the in-page 25th prompts on/off</div>
+        </div>
+        <label class="switch">
+            <input type="checkbox" id="notifyToggle" checked onchange="window.toggleNotify(this)">
+            <span class="slider"></span>
+        </label>
+    </div>
+</div>
+
+<div class="app-container" id="mainApp">
+    <div class="header">
+        <div class="header-left">
+            <button class="btn-icon" id="burgerBtn" onclick="window.openDrawer()" title="Loan Setup" aria-label="Open Loan Setup">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            </button>
+            <h1>🚘 Car Loan <div id="cloudStatus" class="cloud-status" role="status" aria-live="polite" title="Connecting to Firebase…"><span class="live-dot connecting" id="liveDot" aria-hidden="true"></span><span class="sr-only" id="cloudText">Connecting to Firebase…</span></div></h1>
+        </div>
+        <div class="header-right">
+            <button type="button" class="btn-icon" id="themeBtn" title="Toggle light/dark mode" aria-label="Toggle theme">
+                <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+                <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+            </button>
+            <button class="btn-logout" onclick="window.logout()">Logout</button>
+        </div>
+    </div>
+
+    <div class="card summary-grid">
+        <div class="summary-box hero">
+            <h3>Total Loan Amount</h3>
+            <p id="displayTotalAmount">₱ 0.00</p>
+        </div>
+        <div class="summary-box hero">
+            <h3>Monthly Payment</h3>
+            <p id="displayMonthlyAmount">₱ 0.00</p>
+        </div>
+        <div class="summary-box">
+            <h3>Remaining Balance</h3>
+            <p id="remainingAmount">₱ 0.00</p>
+        </div>
+        <div class="summary-box">
+            <h3>Remaining Months</h3>
+            <p id="remainingMonths">0</p>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="year-nav">
+            <button class="btn-nav" id="btnPrevYear" onclick="window.changeYear(-1)" aria-label="Previous year">&#8592;</button>
+            <h3 id="currentYearLabel">Select Start Date</h3>
+            <button class="btn-nav" id="btnNextYear" onclick="window.changeYear(1)" aria-label="Next year">&#8594;</button>
+        </div>
+
+        <div class="list-tabs">
+            <button class="list-tab active" id="tabSchedule" onclick="window.switchListTab('schedule')">
+                📅 Schedule <span class="count" id="scheduleCount">0</span>
+            </button>
+            <button class="list-tab" id="tabArchive" onclick="window.switchListTab('archive')">
+                📦 Archive (Paid) <span class="count" id="archiveCount">0</span>
+            </button>
+        </div>
+
+        <div id="monthsContainer">
+            <p class="empty-msg">Open ⚙️ Loan Setup to enter your Total Months and Start Month.</p>
+        </div>
+    </div>
+</div>
+
+<!-- Payment picker (month tap) -->
+<div class="modal-overlay" id="payModal" role="dialog" aria-modal="true">
+    <div class="modal-card" id="payModalBody"></div>
+</div>
+
+<!-- 25th reminder / next-day follow-up -->
+<div class="modal-overlay" id="reminderModal" role="dialog" aria-modal="true" aria-labelledby="rmTitle">
+    <div class="modal-card">
+        <button class="modal-x" id="rmClose" aria-label="Close">✕</button>
+        <div class="modal-icon" id="rmIcon">💳</div>
+        <h3 class="modal-title" id="rmTitle"></h3>
+        <p class="modal-text" id="rmText"></p>
+        <div class="modal-actions">
+            <button class="btn-secondary" id="rmNo" type="button"></button>
+            <button class="btn-confirm" id="rmYes" type="button"></button>
+        </div>
+    </div>
+</div>
+
+<div class="toast" id="toast">✅ Data Saved!</div>
+
+<script>
+(function () {
+  var meta = document.getElementById('themeColorMeta');
+  function syncMeta() {
+    if (meta) meta.setAttribute('content', document.documentElement.dataset.theme === 'dark' ? '#0B0E17' : '#4F46E5');
+  }
+  syncMeta();
+  var btn = document.getElementById('themeBtn');
+  if (btn) {
+    btn.addEventListener('click', function () {
+      var next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+      document.documentElement.dataset.theme = next;
+      try { localStorage.setItem('carloan-theme', next); } catch (e) {}
+      syncMeta();
+    });
+  }
+})();
+</script>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+import { getDatabase, ref, set, update, onValue } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+import { 
+    getAuth, 
+    GoogleAuthProvider, 
+    signInWithPopup, 
+    signInWithRedirect, 
+    getRedirectResult, 
+    onAuthStateChanged, 
+    signOut 
+} from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+
+// ── FIREBASE CONFIGURATION ──
+const firebaseConfig = {
+    apiKey: "AIzaSyAc46X6MIXI-moZ2oTy2ShiDv6IrjhVQC4",
+    authDomain: "finance-app-23309.firebaseapp.com",
+    databaseURL: "https://finance-app-23309-default-rtdb.europe-west1.firebasedatabase.app",
+    projectId: "finance-app-23309",
+    storageBucket: "finance-app-23309.firebasestorage.app",
+    messagingSenderId: "268979076437",
+    appId: "1:268979076437:web:204abafc00e7558f4e83dc"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+const auth = getAuth(app);
+
+let unsubscribeDb = null;
+
+
+
+// ── DRAWER (burger menu) ──
+window.openDrawer = function() {
+    document.getElementById('settingsDrawer').classList.add('open');
+    document.getElementById('drawerOverlay').classList.add('open');
+};
+window.closeDrawer = function() {
+    document.getElementById('settingsDrawer').classList.remove('open');
+    document.getElementById('drawerOverlay').classList.remove('open');
+};
+
+// Saves the on/off preference only — the actual reminder is sent by Apps Script,
+// which reads this flag (and notifiedMonths) directly from Firebase.
+window.toggleNotify = async function(el) {
+    window.loanData.notifyEnabled = el.checked;
+    try {
+        await update(ref(db, 'car_loan/tracker'), { notifyEnabled: el.checked });
+        showToast(el.checked ? '🔔 Reminders enabled' : '🔕 Reminders disabled');
+    } catch (e) { console.error(e); }
+};
+
+// ── APP STATE ──
+window.loanData = {
+    payments: {},        // Stores status keyed by "YYYY-MM" (e.g., {"2026-06": "Paid"})
+    notifyEnabled: true,
+    notifiedMonths: {},  // Dedupe flag per "YYYY-MM" so we don't spam the 25th
+    reminders: {}        // In-page reminder answers per "YYYY-MM": { date: "YYYY-MM-DD", answer: "yes"|"no" }
+};
+window.schedule = [];    // Full array of generated months
+window.currentViewYear = new Date().getFullYear();
+window.currentListTab = 'schedule'; // 'schedule' | 'archive'
+
+// ==========================================
+// AUTHENTICATION & UI SETUP (SHA-256 RESTRICTED)
+// ==========================================
+
+// 🚨 Paste your 64-character SHA-256 email hash below (in lowercase)
+const ALLOWED_EMAIL_HASH = "24a8875545b9c0867169cc58a471fd522134a0c8ac795110f4111a9fbdae7d14";
+
+// Helper function: Hashes email using native Web Crypto API
+async function hashEmail(email) {
+    if (!email) return "";
+    const msgBuffer = new TextEncoder().encode(email.toLowerCase().trim());
+    const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
+    const hashArray = Array.from(new Uint8Array(hashBuffer));
+    return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+onAuthStateChanged(auth, async (user) => {
+    if (user) {
+        const userHash = await hashEmail(user.email || "");
+
+        // 🔒 Security Check: Compare user hash against allowed hash
+        if (userHash !== ALLOWED_EMAIL_HASH) {
+            await signOut(auth);
+            const errDiv = document.getElementById('loginError');
+            if (errDiv) {
+                errDiv.textContent = "Access Denied: Account not authorized.";
+                errDiv.style.display = 'block';
+            }
+            return;
+        }
+
+        // ✅ Authorized user confirmed!
+        document.getElementById('loginOverlay').style.display = 'none';
+        document.getElementById('mainApp').style.display = 'block';
+        document.getElementById('loginError').style.display = 'none';
+
+        // Start Firebase listeners for the Car Loan app
+        startDatabaseSync();
+
+    } else {
+        // 🔒 Signed Out State
+        document.getElementById('loginOverlay').style.display = 'flex';
+        document.getElementById('mainApp').style.display = 'none';
+        
+        // Safety measure: Detach database listeners when logged out
+        if (unsubscribeDb) {
+            unsubscribeDb();
+        }
+    }
+});
+
+window.handleGoogleLogin = async function() {
+    const provider = new GoogleAuthProvider();
+    const btn = document.getElementById('googleLoginBtn');
+    const errDiv = document.getElementById('loginError');
+    
+    if (btn) {
+        btn.innerHTML = 'Verifying...'; 
+        btn.disabled = true; 
+    }
+    if (errDiv) {
+        errDiv.style.display = 'none';
+    }
+    
+    try { 
+        await signInWithPopup(auth, provider); 
+    } catch (error) { 
+        if (errDiv) {
+            errDiv.textContent = 'Authentication failed: ' + error.message; 
+            errDiv.style.display = 'block'; 
+        }
+        if (btn) {
+            btn.innerHTML = `<img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" style="width: 20px; height: 20px;"> Sign in with Google`;
+            btn.disabled = false;
+        }
+    }
+};
+
+window.logout = async function() { await signOut(auth); };
+
+// ── DEBOUNCE HELPER (avoid rebuilding the schedule on every keystroke) ──
+function debounce(fn, delay) {
+    let timer = null;
+    return (...args) => {
+        clearTimeout(timer);
+        timer = setTimeout(() => fn(...args), delay);
+    };
+}
+
+// ── LOGIC: BUILD SCHEDULE ──
+window.rebuildSchedule = function() {
+    window.schedule = [];
+    const totalMonths = parseInt(document.getElementById('totalMonths').value) || 0;
+    const startMonthVal = document.getElementById('startMonth').value; // format: "YYYY-MM"
+
+    if (!startMonthVal || totalMonths <= 0) {
+        window.renderMonthsUI();
+        window.calculateLoan();
+        return;
+    }
+
+    let [year, month] = startMonthVal.split('-').map(Number);
+    const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+    for (let i = 0; i < totalMonths; i++) {
+        let currentMonthNum = month + i;
+        let currentYear = year + Math.floor((currentMonthNum - 1) / 12);
+        let displayMonthIndex = ((currentMonthNum - 1) % 12);
+
+        let monthStr = (displayMonthIndex + 1).toString().padStart(2, '0');
+        let dateKey = `${currentYear}-${monthStr}`;
+
+        window.schedule.push({
+            key: dateKey,
+            year: currentYear,
+            label: `${monthNames[displayMonthIndex]} ${currentYear}`,
+            monthName: monthNames[displayMonthIndex]
+        });
+    }
+
+    if (!window.schedule.some(m => m.year === window.currentViewYear)) {
+        window.currentViewYear = window.schedule[0].year;
+    }
+
+    window.renderMonthsUI();
+    window.calculateLoan();
+};
+window.rebuildScheduleDebounced = debounce(window.rebuildSchedule, 350);
+
+// ── UI: SCHEDULE / ARCHIVE TABS ──
+window.switchListTab = function(tab) {
+    window.currentListTab = tab;
+    document.getElementById('tabSchedule').classList.toggle('active', tab === 'schedule');
+    document.getElementById('tabArchive').classList.toggle('active', tab === 'archive');
+    window.renderMonthsUI();
+};
+
+// ── UI: RENDER MONTHS AND NAV ──
+window.renderMonthsUI = function() {
+    const container = document.getElementById('monthsContainer');
+    container.innerHTML = '';
+
+    // Update tab counts across the whole schedule (not just current year)
+    const archiveTotal = window.schedule.filter(m => {
+        const s = window.loanData.payments[m.key] || 'Pending';
+        return s === 'Paid' || s === 'Cancel'; // Both Paid and Cancel count toward Archive
+    }).length;
+    const activeTotal = window.schedule.length - archiveTotal;
+    
+    document.getElementById('scheduleCount').textContent = activeTotal;
+    document.getElementById('archiveCount').textContent  = archiveTotal;
+
+    if (window.schedule.length === 0) {
+        document.getElementById('currentYearLabel').innerText = "Select Start Date";
+        document.getElementById('btnPrevYear').disabled = true;
+        document.getElementById('btnNextYear').disabled = true;
+        container.innerHTML = '<p class="empty-msg">Open ⚙️ Loan Setup to enter your Total Months and Start Month.</p>';
+        return;
+    }
+
+    document.getElementById('currentYearLabel').innerText = window.currentViewYear;
+
+    document.getElementById('btnPrevYear').disabled = !window.schedule.some(m => m.year === window.currentViewYear - 1);
+    document.getElementById('btnNextYear').disabled = !window.schedule.some(m => m.year === window.currentViewYear + 1);
+
+    const monthsInYear = window.schedule.filter(m => m.year === window.currentViewYear);
+    const isArchiveTab = window.currentListTab === 'archive';
+    
+    // Filter visible months based on the tab
+    const visibleMonths = monthsInYear.filter(m => {
+        const status = window.loanData.payments[m.key] || 'Pending';
+        const isArchivedStatus = status === 'Paid' || status === 'Cancel';
+        return isArchiveTab ? isArchivedStatus : !isArchivedStatus;
+    });
+
+    if (visibleMonths.length === 0) {
+        container.innerHTML = isArchiveTab
+            ? '<p class="empty-msg">No completed months yet for this year. Mark a month "Paid" or "Cancel" to move it here.</p>'
+            : '<p class="empty-msg">Nothing pending this year — check the Archive tab for completed months.</p>';
+        return;
+    }
+
+    // Month boxes: tap a box to open the payment picker (same for Schedule and Archive tabs)
+    const rowsHtml = '<p class="list-hint">Tap a month to update its payment.</p><div class="month-grid">' +
+        visibleMonths.map(m => {
+            const status = window.loanData.payments[m.key] || 'Pending';
+            return `<button type="button" class="month-box box-${status.toLowerCase()}" data-key="${m.key}"
+                        onclick="window.openPayModal('${m.key}')" aria-label="${m.label}, ${status}. Tap to update payment.">
+                        <span class="mb-name">${m.monthName}</span>
+                        <span class="status-badge status-${status.toLowerCase()}">${status}</span>
+                    </button>`;
+        }).join('') + '</div>';
+
+    container.innerHTML = rowsHtml;
+};
+
+window.changeYear = function(direction) {
+    let newYear = window.currentViewYear + direction;
+    if (window.schedule.some(m => m.year === newYear)) {
+        window.currentViewYear = newYear;
+        window.renderMonthsUI();
+    }
+};
+
+// ── INSTANT FIREBASE AUTO-SAVE ──
+window.updateStatus = async function(key, value) {
+    window.loanData.payments[key] = value;
+    window.calculateLoan();
+    window.renderMonthsUI();
+
+    try {
+        await update(ref(db, 'car_loan/tracker/payments'), { [key]: value });
+        const isArchived = value === 'Paid' || value === 'Cancel';
+        showToast(isArchived ? `✅ Marked ${value} — moved to Archive` : '✅ Status Updated!');
+    } catch (e) {
+        console.error("Error auto-saving status to Firebase:", e);
+        showToast('❌ Could not save — check your connection');
+    }
+};
+
+// ── CALCULATIONS ──
+window.calculateLoan = function() {
+    const monthlyAmount = parseFloat(document.getElementById('monthlyAmount').value) || 0;
+    const totalMonths = window.schedule.length;
+
+    const totalAmount = monthlyAmount * totalMonths;
+
+    let paidCount = 0;
+    window.schedule.forEach(m => {
+        if (window.loanData.payments[m.key] === 'Paid') {
+            paidCount++;
+        }
+    });
+
+    let remainingAmount = totalAmount - (paidCount * monthlyAmount);
+    if (remainingAmount < 0) remainingAmount = 0;
+
+    let remainingMonths = totalMonths - paidCount;
+    if (remainingMonths < 0) remainingMonths = 0;
+
+    document.getElementById('displayTotalAmount').innerText = "₱ " + totalAmount.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    document.getElementById('displayMonthlyAmount').innerText = "₱ " + monthlyAmount.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    document.getElementById('remainingAmount').innerText = "₱ " + remainingAmount.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    document.getElementById('remainingMonths').innerText = remainingMonths;
+};
+
+// ── DATABASE SYNC ──
+function startDatabaseSync() {
+    const loanRef = ref(db, 'car_loan/tracker');
+
+    // Connection watcher drives the animated indicator (once per page)
+    if (!window._connWatch) {
+        window._connWatch = true;
+        onValue(ref(db, '.info/connected'), (snap) => {
+            if (snap.val() === true) setCloudState(hasSynced ? 'synced' : 'connecting');
+            else if (hasSynced) setCloudState('offline');
+        });
+    }
+
+    unsubscribeDb = onValue(loanRef, (snapshot) => {
+        const data = snapshot.val();
+        if (data) {
+            document.getElementById('monthlyAmount').value = data.monthlyAmount || '';
+            document.getElementById('totalMonths').value = data.totalMonths || '';
+            document.getElementById('startMonth').value = data.startMonth || '';
+
+            // Load saved payment statuses & notification state
+            window.loanData.payments = data.payments || {};
+            window.loanData.notifyEnabled = data.notifyEnabled !== undefined ? data.notifyEnabled : true;
+            window.loanData.notifiedMonths = data.notifiedMonths || {};
+            window.loanData.reminders = data.reminders || {};
+            window.loanData.lastFollowUp = data.lastFollowUp || '';
+            document.getElementById('notifyToggle').checked = window.loanData.notifyEnabled;
+
+            window.rebuildSchedule();
+        }
+        hasSynced = true;
+        setCloudState('synced');
+        window.checkReminders();
+    });
+}
+
+
+window.saveData = async function() {
+    const btn = document.getElementById('saveBtn');
+    btn.innerHTML = '⏳ Saving...'; btn.disabled = true;
+
+    const data = {
+        monthlyAmount: parseFloat(document.getElementById('monthlyAmount').value) || 0,
+        totalMonths: parseInt(document.getElementById('totalMonths').value) || 0,
+        startMonth: document.getElementById('startMonth').value || '',
+        payments: window.loanData.payments,
+        notifyEnabled: window.loanData.notifyEnabled,
+        notifiedMonths: window.loanData.notifiedMonths,
+        reminders: window.loanData.reminders,
+        lastFollowUp: window.loanData.lastFollowUp || ''
+    };
+
+    try {
+        await set(ref(db, 'car_loan/tracker'), data);
+        showToast("✅ Setup Saved!");
+        window.closeDrawer();
+    } catch (e) {
+        console.error(e);
+        showToast("❌ Error saving data");
+    } finally {
+        btn.innerHTML = '💾 Save Setup'; btn.disabled = false;
+    }
+};
+
+// ── CLOUD INDICATOR ──
+let hasSynced = false;
+function setCloudState(state) {
+    const text = {
+        connecting: 'Connecting to Firebase…',
+        synced: 'Synced with Firebase',
+        offline: 'Offline — changes will sync when you reconnect'
+    }[state];
+    document.getElementById('liveDot').className = 'live-dot ' + state;
+    document.getElementById('cloudText').textContent = text;
+    document.getElementById('cloudStatus').title = text;
+}
+
+// ── PAYMENT PICKER (tap a month → choose status → confirm) ──
+const PAY_STATUSES = ['Pending', 'Processing', 'Paid', 'Cancel'];
+const PAY_HINTS = { Pending: 'Not paid yet', Processing: 'Payment in progress', Paid: 'Payment completed', Cancel: 'Skip this month' };
+let payKey = null;
+
+const peso = n => '₱ ' + n.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const monthOf = key => window.schedule.find(m => m.key === key);
+const statusOf = key => window.loanData.payments[key] || 'Pending';
+const monthlyAmt = () => parseFloat(document.getElementById('monthlyAmount').value) || 0;
+
+window.openPayModal = function(key, suggested) {
+    if (!monthOf(key)) return;
+    payKey = key;
+    renderPaySelect(suggested);
+    document.getElementById('payModal').classList.add('open');
+};
+window.closePayModal = function() {
+    document.getElementById('payModal').classList.remove('open');
+    payKey = null;
+};
+
+function renderPaySelect(suggested) {
+    const m = monthOf(payKey), cur = statusOf(payKey);
+    document.getElementById('payModalBody').innerHTML = `
+        <button type="button" class="modal-x" data-act="close" aria-label="Close">✕</button>
+        <h3 class="modal-title">Update payment</h3>
+        <p class="modal-sub"><strong>${m.label}</strong> · ${peso(monthlyAmt())}</p>
+        <div class="pay-options">
+            ${PAY_STATUSES.map(s => `
+                <button type="button" class="pay-option" data-status="${s}">
+                    <span class="pay-dot status-${s.toLowerCase()}"></span>
+                    <span class="pay-text"><b>${s}</b><small>${PAY_HINTS[s]}</small></span>
+                    ${s === cur ? '<span class="pay-tag">Current</span>' : (s === suggested ? '<span class="pay-tag suggested">Suggested</span>' : '')}
+                </button>`).join('')}
+        </div>
+        <div class="modal-actions"><button type="button" class="btn-secondary" data-act="close">Close</button></div>`;
+}
+
+function renderPayConfirm(newStatus) {
+    const m = monthOf(payKey), cur = statusOf(payKey);
+    let note = '';
+    if (newStatus === 'Paid' && cur !== 'Paid') note = `This lowers your remaining balance by ${peso(monthlyAmt())}.`;
+    else if (cur === 'Paid' && newStatus !== 'Paid') note = `This adds ${peso(monthlyAmt())} back to your remaining balance.`;
+    document.getElementById('payModalBody').innerHTML = `
+        <h3 class="modal-title">Confirm update</h3>
+        <p class="modal-text">Change <b>${m.label}</b> from
+            <span class="status-badge status-${cur.toLowerCase()}" style="min-width:0;padding:4px 10px">${cur}</span> to
+            <span class="status-badge status-${newStatus.toLowerCase()}" style="min-width:0;padding:4px 10px">${newStatus}</span>?</p>
+        ${note ? `<div class="modal-note">${note}</div>` : ''}
+        <div class="modal-actions">
+            <button type="button" class="btn-secondary" data-act="back">Back</button>
+            <button type="button" class="btn-confirm" data-act="confirm" data-status="${newStatus}">Confirm</button>
+        </div>`;
+}
+
+document.getElementById('payModalBody').addEventListener('click', async (e) => {
+    const opt = e.target.closest('.pay-option');
+    const act = e.target.closest('[data-act]');
+    if (opt) {
+        const s = opt.dataset.status;
+        if (s === statusOf(payKey)) return showToast(`Already marked ${s}`);
+        renderPayConfirm(s);
+    } else if (act) {
+        const a = act.dataset.act;
+        if (a === 'close') window.closePayModal();
+        else if (a === 'back') renderPaySelect();
+        else if (a === 'confirm') {
+            act.disabled = true; act.textContent = 'Saving…';
+            const key = payKey;
+            window.closePayModal();
+            await window.updateStatus(key, act.dataset.status);
+        }
+    }
+});
+document.getElementById('payModal').addEventListener('click', (e) => { if (e.target.id === 'payModal') window.closePayModal(); });
+
+// ── REMINDERS: ask on the 25th, follow up on later days until paid ──
+const pad2 = n => String(n).padStart(2, '0');
+const todayStr = () => { const d = new Date(); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; };
+const REMINDER_DAY_KEY = 'carLoanReminderDay'; // last day the person answered a reminder (this device)
+const isOpenStatus = s => s !== 'Paid' && s !== 'Cancel';
+const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+
+async function notifyUser(title, body) {
+    if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
+    try {
+        const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration();
+        if (reg && reg.showNotification) return reg.showNotification(title, { body, icon: 'car-192.png', badge: 'car-192.png', tag: 'car-loan-followup' });
+        new Notification(title, { body, icon: 'car-192.png' });
+    } catch (e) { try { new Notification(title, { body }); } catch (_) {} }
+}
+function askNotifyPermission() {
+    if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
+        try { Notification.requestPermission(); } catch (e) {}
+    }
+}
+
+function showReminder({ icon, title, text, yesLabel, noLabel, onYes, onNo }) {
+    const modal = document.getElementById('reminderModal');
+    document.getElementById('rmIcon').textContent = icon;
+    document.getElementById('rmTitle').textContent = title;
+    document.getElementById('rmText').innerHTML = text;
+    document.getElementById('rmYes').textContent = yesLabel;
+    document.getElementById('rmNo').textContent = noLabel;
+    const close = () => modal.classList.remove('open');
+    document.getElementById('rmYes').onclick = () => { close(); onYes(); };
+    document.getElementById('rmNo').onclick = () => { close(); onNo(); };
+    document.getElementById('rmClose').onclick = close;   // closing without answering = ask again next visit
+    modal.classList.add('open');
+}
+
+function saveReminderAnswer(key, answer) {
+    const today = todayStr();
+    lsSet(REMINDER_DAY_KEY, today);
+    // keep the ORIGINAL date so follow-ups keep firing on later days until the month is paid
+    const existing = window.loanData.reminders[key];
+    const entry = existing && existing.date ? existing : { date: today, answer };
+    window.loanData.reminders[key] = entry;
+    update(ref(db, 'car_loan/tracker/reminders'), { [key]: entry }).catch(e => console.error(e));
+}
+
+// Jump to the month in the Schedule tab, then open the payment picker with "Paid" suggested
+window.goToPayment = function(key, suggested) {
+    const m = monthOf(key);
+    if (!m) return;
+    window.currentViewYear = m.year;
+    window.switchListTab('schedule');
+    requestAnimationFrame(() => {
+        const row = document.querySelector(`.month-box[data-key="${key}"]`);
+        if (row) {
+            row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            row.classList.add('flash');
+        }
+        setTimeout(() => window.openPayModal(key, suggested), 450);
+    });
+};
+
+window.checkReminders = function() {
+    if (window._reminderChecked || window.schedule.length === 0) return;
+    window._reminderChecked = true;                       // once per page load
+    if (!window.loanData.notifyEnabled) return;
+
+    const now = new Date(), today = todayStr();
+    if (lsGet(REMINDER_DAY_KEY) === today) return;        // already answered today on this device
+
+    const curKey = `${now.getFullYear()}-${pad2(now.getMonth() + 1)}`;
+    const reminders = window.loanData.reminders;
+
+    // 1) Past-due months still not marked Paid/Cancel: every earlier month, plus this month once the 25th has passed
+    const overdue = window.schedule.filter(m =>
+        isOpenStatus(statusOf(m.key)) && (m.key < curKey || (m.key === curKey && now.getDate() > 25)));
+    if (overdue.length) {
+        const oldest = overdue[0];
+        const names = overdue.slice(0, 3).map(m => `<b>${m.label}</b>`).join(', ') + (overdue.length > 3 ? ` +${overdue.length - 3} more` : '');
+        const plain = overdue.slice(0, 3).map(m => m.label).join(', ') + (overdue.length > 3 ? ` +${overdue.length - 3} more` : '');
+        notifyUser('Car Loan — payment follow-up', `Not marked as paid: ${plain}.`);
+        showReminder({
+            icon: '🔔', title: 'Payment follow-up',
+            text: overdue.length === 1
+                ? `The payment for ${names} is still not marked as paid. Have you paid it now?`
+                : `These months are still not marked as paid: ${names}. Have you paid <b>${oldest.label}</b> now?`,
+            yesLabel: 'Yes, it\'s paid', noLabel: 'Not yet',
+            onYes: () => { lsSet(REMINDER_DAY_KEY, today); askNotifyPermission(); window.goToPayment(oldest.key, 'Paid'); },
+            onNo:  () => { lsSet(REMINDER_DAY_KEY, today); askNotifyPermission(); showToast("OK — I'll remind you again tomorrow"); }
+        });
+        return;
+    }
+
+    // 2) The 25th: ask whether this month's payment has been made
+    const curMonth = monthOf(curKey);
+    if (now.getDate() === 25 && curMonth && isOpenStatus(statusOf(curKey))) {
+        if (reminders[curKey] && reminders[curKey].date === today) return;   // already answered today elsewhere
+        showReminder({
+            icon: '💳', title: 'Payment day',
+            text: `It's the 25th. Has the payment for <b>${curMonth.label}</b> been made?`,
+            yesLabel: 'Yes, it\'s paid', noLabel: 'Not yet',
+            onYes: () => { saveReminderAnswer(curKey, 'yes'); window.goToPayment(curKey, 'Paid'); },
+            onNo:  () => { saveReminderAnswer(curKey, 'no'); askNotifyPermission(); showToast("OK — I'll follow up tomorrow"); }
+        });
+    }
+};
+
+document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    window.closePayModal();
+    document.getElementById('reminderModal').classList.remove('open');
+});
+
+function showToast(msg) {
+    const t = document.getElementById('toast');
+    if (msg) t.innerText = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+</script>
+</body>
+</html>
